@@ -18,6 +18,7 @@ struct RemindersSection: View {
     let onLog: (CarReminder) -> Void
     let onEdit: (CarReminder) -> Void
     let onAdd: () -> Void
+    var onNeverDone: (CarReminder) -> Void = { _ in }
 
     var body: some View {
         Section("Reminders") {
@@ -28,16 +29,30 @@ struct RemindersSection: View {
                 )
             } else {
                 ForEach(reminders) { reminder in
-                    Button { onEdit(reminder) } label: {
-                        ReminderRow(reminder: reminder)
+                    VStack(alignment: .leading, spacing: 10) {
+                        ReminderRow(reminder: reminder) {
+                            if reminder.status != .unknown {
+                                Button("Done") { onLog(reminder) }
+                                    .buttonStyle(.bordered)
+                                    .controlSize(.small)
+                                    .buttonBorderShape(.capsule)
+                                    .fixedSize()
+                                    .accessibilityLabel("Done, log \(reminder.task)")
+                            }
+                        }
+                        .contentShape(.rect)
+                        .onTapGesture { onEdit(reminder) }
+                        .accessibilityAction(named: "Edit reminder") { onEdit(reminder) }
+                        if reminder.status == .unknown {
+                            neverLoggedActions(for: reminder)
+                        }
                     }
-                    .foregroundStyle(.primary)
                     .swipeActions(edge: .leading) {
-                        Button("Log it", systemImage: "checkmark") { onLog(reminder) }
+                        Button("Done", systemImage: "checkmark") { onLog(reminder) }
                             .tint(.green)
                     }
                     .contextMenu {
-                        Button("Log this service", systemImage: "checkmark.circle") { onLog(reminder) }
+                        Button("Done", systemImage: "checkmark.circle") { onLog(reminder) }
                         Button("Edit reminder", systemImage: "pencil") { onEdit(reminder) }
                     }
                 }
@@ -45,10 +60,25 @@ struct RemindersSection: View {
             Button("Add reminder", systemImage: "plus", action: onAdd)
         }
     }
+
+    // One that's never been logged asks whether to log it or mark it never
+    // done, like the website.
+    private func neverLoggedActions(for reminder: CarReminder) -> some View {
+        HStack(spacing: 8) {
+            Button("Log service") { onLog(reminder) }
+                .buttonStyle(.borderedProminent)
+            Button("Never done") { onNeverDone(reminder) }
+                .buttonStyle(.bordered)
+        }
+        .controlSize(.small)
+        .buttonBorderShape(.capsule)
+    }
 }
 
-private struct ReminderRow: View {
+struct ReminderRow<Accessory: View>: View {
     let reminder: CarReminder
+    // Shown after the status badge, like the reminders tab's Done button.
+    @ViewBuilder var accessory: Accessory
 
     var body: some View {
         HStack(alignment: .firstTextBaseline) {
@@ -64,7 +94,10 @@ private struct ReminderRow: View {
                 }
             }
             Spacer(minLength: 8)
-            StatusBadge(status: reminder.status)
+            VStack(alignment: .trailing, spacing: 8) {
+                StatusBadge(status: reminder.status)
+                accessory
+            }
         }
     }
 
@@ -72,6 +105,12 @@ private struct ReminderRow: View {
         guard let lastDoneOn = reminder.lastDoneOn else { return nil }
         let mileage = reminder.lastDoneMileage.map { " at \(Format.miles($0))" } ?? ""
         return "Last done \(Format.day(lastDoneOn))\(mileage)"
+    }
+}
+
+extension ReminderRow where Accessory == EmptyView {
+    init(reminder: CarReminder) {
+        self.init(reminder: reminder) { EmptyView() }
     }
 }
 

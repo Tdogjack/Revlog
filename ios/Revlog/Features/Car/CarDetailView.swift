@@ -72,6 +72,19 @@ final class CarDetailModel {
         }
     }
 
+    func markNeverDone(_ reminder: CarReminder) async {
+        do {
+            let _: Empty = try await APIClient.shared.request(
+                "vehicles/\(carId)/reminders/\(reminder.id)/never-done",
+                method: "POST",
+                body: Empty()
+            )
+            await load()
+        } catch {
+            problem = error.localizedDescription
+        }
+    }
+
     func setFavorite(_ favorite: Bool) async {
         struct Body: Encodable { let favorite: Bool }
         do {
@@ -135,6 +148,7 @@ struct CarDetailView: View {
     @State private var pickingHero = false
     @State private var heroItem: PhotosPickerItem?
     @State private var sharedPDF: SharedFile?
+    @State private var tab: CarTab = .overview
     @Environment(\.dismiss) private var dismiss
 
     init(route: CarRoute, path: Binding<NavigationPath> = .constant(NavigationPath())) {
@@ -147,6 +161,8 @@ struct CarDetailView: View {
         content
             .navigationTitle(route.title)
             .navigationBarTitleDisplayMode(.inline)
+            // The car's own sections take the bottom, so the app's tabs step aside.
+            .toolbarVisibility(.hidden, for: .tabBar)
             .toolbar {
                 if let car = model.car {
                     ToolbarItem(placement: .primaryAction) {
@@ -327,21 +343,68 @@ struct CarDetailView: View {
             }
         case .loaded(let car):
             List {
-                CarHeader(car: car, changingPhoto: model.changingPhoto) { sheet = .mileage }
-                if let timeline = car.timeline, timeline.line.count > 1 {
-                    MileageSection(timeline: timeline) { open($0, car: car) }
+                switch tab {
+                case .overview:
+                    CarHeader(car: car, changingPhoto: model.changingPhoto) { sheet = .mileage }
+                    CostStatsSection(car: car) { tab = $0 }
+                    if let timeline = car.timeline, timeline.line.count > 1 {
+                        MileageSection(timeline: timeline) { open($0, car: car) }
+                    } else {
+                        Section("Mileage") {
+                            Text("Update the odometer or log a service with its mileage to start the graph.")
+                                .foregroundStyle(.secondary)
+                        }
+                    }
+                    UpNextSection(
+                        reminders: car.reminders,
+                        onEdit: { _ in tab = .reminders },
+                        onAdd: { sheet = .reminder(nil) },
+                        onSeeAll: { tab = .reminders }
+                    )
+                    RecentActivitySection(
+                        car: car,
+                        onRecord: { _ in tab = .service },
+                        onMod: { _ in tab = .build },
+                        onSeeAll: { tab = .service }
+                    )
+                case .build:
+                    BuildSection(mods: car.mods, onShare: { sheet = .shareMod($0) }) { sheet = .editMod($0) }
+                    Section {
+                        Button("Add mod", systemImage: "plus") { sheet = .addMod }
+                        if let buildPostId = car.buildPostId {
+                            Button("View public build", systemImage: "person.3") { path.append(PostRoute.post(buildPostId)) }
+                        } else {
+                            Button("Post your build", systemImage: "square.and.arrow.up") { sheet = .build }
+                        }
+                    }
+                case .service:
+                    Section {
+                        Button("Log service", systemImage: "plus") { sheet = .logService(reminder: nil) }
+                        Button("Import history", systemImage: "square.and.arrow.down") { sheet = .importHistory }
+                    }
+                    ServiceLogSection(records: car.records, photos: car.photos, carId: car.id) {
+                        sheet = .editService($0)
+                    }
+                case .reminders:
+                    RemindersSection(
+                        reminders: car.reminders,
+                        onLog: { sheet = .logService(reminder: $0) },
+                        onEdit: { sheet = .reminder($0) },
+                        onAdd: { sheet = .reminder(nil) },
+                        onNeverDone: { reminder in Task { await model.markNeverDone(reminder) } }
+                    )
+                case .photos:
+                    PhotosSection(car: car) { Task { await model.load() } }
                 }
-                RemindersSection(
-                    reminders: car.reminders,
-                    onLog: { sheet = .logService(reminder: $0) },
-                    onEdit: { sheet = .reminder($0) },
-                    onAdd: { sheet = .reminder(nil) }
-                )
-                BuildSection(mods: car.mods, onShare: { sheet = .shareMod($0) }) { sheet = .editMod($0) }
-                ServiceLogSection(records: car.records, photos: car.photos, carId: car.id) {
-                    sheet = .editService($0)
+            }
+            .safeAreaBar(edge: .bottom) {
+                Picker("Section", selection: $tab) {
+                    ForEach(CarTab.allCases) { Text($0.rawValue).tag($0) }
                 }
-                PhotosSection(car: car) { Task { await model.load() } }
+                .pickerStyle(.segmented)
+                .controlSize(.large)
+                .padding(.horizontal)
+                .padding(.vertical, 8)
             }
         }
     }
