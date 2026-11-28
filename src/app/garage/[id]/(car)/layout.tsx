@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { Pencil } from "lucide-react";
-import { getVehicle, vehicleName } from "@/lib/vehicles";
+import { getVehicle, isUuid, vehicleName } from "@/lib/vehicles";
 import { requireUser } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import { CarSwitcher, CarSwitcherSkeleton } from "../car-switcher";
@@ -38,16 +38,18 @@ async function Switcher({ params }: { params: Promise<{ id: string }> }) {
 async function CarHeader({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const user = await requireUser();
-  const car = await getVehicle(user.id, id);
+  if (!isUuid(id)) redirect("/garage");
+  // All scoped to this user, so they can load alongside the car itself.
+  const [car, reminderRows, records, settings] = await Promise.all([
+    getVehicle(user.id, id),
+    listReminders(user.id, id),
+    listServiceRecords(user.id, id),
+    getEmailSettings(user.id),
+  ]);
   // A car that isn't this account's (deleted, or from another login) goes
   // back to the garage rather than a dead end.
   if (!car) redirect("/garage");
   const name = car.nickname ?? vehicleName(car);
-  const [reminderRows, records, settings] = await Promise.all([
-    listReminders(user.id, car.id),
-    listServiceRecords(user.id, car.id),
-    getEmailSettings(user.id),
-  ]);
   const results = rankReminders(reminderRows, car, records, {
     dueSoonPercent: settings.reminderPercent,
   });

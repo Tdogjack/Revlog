@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 import { and, desc, eq, sql } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/db";
@@ -84,7 +85,8 @@ const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{1
 // Ids come from the URL; anything that isn't a uuid would make Postgres error.
 export const isUuid = (id: string) => uuidPattern.test(id);
 
-export function listVehicles(userId: string) {
+// Memoized per request, like the other loaders the car pages share.
+export const listVehicles = cache(async function listVehicles(userId: string) {
   return (
     db
       .select()
@@ -97,7 +99,7 @@ export function listVehicles(userId: string) {
         desc(vehicles.createdAt),
       )
   );
-}
+});
 
 export async function setVehicleFavorite(userId: string, id: string, favorite: boolean) {
   if (!uuidPattern.test(id)) return;
@@ -150,7 +152,7 @@ export async function setVehicleOrder(userId: string, ids: string[]) {
   });
 }
 
-export async function getVehicle(userId: string, id: string) {
+export const getVehicle = cache(async function getVehicle(userId: string, id: string) {
   if (!uuidPattern.test(id)) return null;
   const [vehicle] = await db
     .select()
@@ -158,7 +160,7 @@ export async function getVehicle(userId: string, id: string) {
     .where(and(eq(vehicles.id, id), eq(vehicles.userId, userId)))
     .limit(1);
   return vehicle ?? null;
-}
+});
 
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 

@@ -19,7 +19,17 @@ export async function generateMetadata({ params }: PageProps<"/u/[username]">): 
 export default function ProfilePage({ params }: PageProps<"/u/[username]">) {
   return (
     <div className="mx-auto max-w-2xl">
-      <Suspense fallback={<p className="text-sm text-steel">Loading…</p>}>
+      <Suspense
+        fallback={
+          <div aria-busy="true" aria-label="Loading">
+            <div className="skeleton h-10 w-48" />
+            <div className="mt-6 space-y-4">
+              <div className="skeleton h-80" />
+              <div className="skeleton h-80" />
+            </div>
+          </div>
+        }
+      >
         <ProfilePosts params={params} />
       </Suspense>
     </div>
@@ -33,8 +43,10 @@ async function ProfilePosts({ params }: Pick<PageProps<"/u/[username]">, "params
   const user = await getUser();
   const isOwn = user?.id === profile.userId;
   const moderator = !!user && isModerator(user.id);
-  const suspended = moderator && (await isSuspended(profile.userId));
-  const blocked = user && !isOwn ? await isBlockedBy(user.id, profile.userId) : false;
+  const [suspended, blocked] = await Promise.all([
+    moderator ? isSuspended(profile.userId) : false,
+    user && !isOwn ? isBlockedBy(user.id, profile.userId) : false,
+  ]);
   const heading = (
     <div className="flex items-center justify-between gap-3">
       <h1 className="min-w-0 font-display text-4xl font-semibold break-words">

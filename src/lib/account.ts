@@ -109,6 +109,7 @@ export async function changePassword(token: string, password: string, confirm: s
       "Content-Type": "application/json",
     },
     body: JSON.stringify({ password }),
+    signal: AbortSignal.timeout(10_000),
   });
   if (res.ok) return null;
   const data = (await res.json().catch(() => null)) as { error_code?: string } | null;

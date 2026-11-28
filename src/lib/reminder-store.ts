@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 import { and, asc, eq } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/db";
@@ -49,13 +50,13 @@ export const reminderInput = z
 
 export type ReminderInputData = z.infer<typeof reminderInput>;
 
-export function listReminders(userId: string, vehicleId: string) {
+export const listReminders = cache(async function listReminders(userId: string, vehicleId: string) {
   return db
     .select()
     .from(reminders)
     .where(and(eq(reminders.vehicleId, vehicleId), eq(reminders.userId, userId)))
     .orderBy(asc(reminders.createdAt));
-}
+});
 
 export function listAllReminders(userId: string) {
   return db.select().from(reminders).where(eq(reminders.userId, userId));

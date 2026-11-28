@@ -73,6 +73,7 @@ export async function sendPush(messages: PushMessage[]) {
         method: "POST",
         headers,
         body: JSON.stringify(batch.map((m) => ({ ...m, sound: "default" }))),
+        signal: AbortSignal.timeout(10_000),
       });
       if (!response.ok) {
         console.error("Push send failed", response.status, await response.text());

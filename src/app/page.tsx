@@ -165,6 +165,8 @@ export default function Home() {
                       <img
                         src={car.photo.src}
                         alt={car.name}
+                        loading="lazy"
+                        decoding="async"
                         className="aspect-[4/3] w-full object-cover transition-transform duration-300 ease-out group-hover:scale-[1.03] motion-reduce:transition-none motion-reduce:group-hover:scale-100"
                       />
                     </div>
