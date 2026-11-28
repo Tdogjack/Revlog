@@ -16,6 +16,11 @@ enum Format {
         calendarDate(iso)?.formatted(gmt(.dateTime.month(.abbreviated).year()))
     }
 
+    // Timeline times are midnight UTC, so they're shown in GMT like calendar dates.
+    static func day(_ date: Date) -> String {
+        date.formatted(gmt(.dateTime.month(.abbreviated).day().year()))
+    }
+
     private static func gmt(_ style: Date.FormatStyle) -> Date.FormatStyle {
         var style = style
         style.timeZone = .gmt
@@ -26,6 +31,13 @@ enum Format {
     static func isoDay(_ date: Date, calendar: Calendar = .current) -> String {
         let parts = calendar.dateComponents([.year, .month, .day], from: date)
         return String(format: "%04d-%02d-%02d", parts.year ?? 0, parts.month ?? 0, parts.day ?? 0)
+    }
+
+    // A "YYYY-MM-DD" date as midnight on the phone, for a DatePicker to edit.
+    static func localDate(_ iso: String, calendar: Calendar = .current) -> Date? {
+        let parts = iso.split(separator: "-").compactMap { Int($0) }
+        guard parts.count == 3 else { return nil }
+        return calendar.date(from: DateComponents(year: parts[0], month: parts[1], day: parts[2]))
     }
 
     static func miles(_ value: Int) -> String {

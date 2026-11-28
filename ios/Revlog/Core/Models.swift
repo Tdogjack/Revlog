@@ -73,6 +73,13 @@ nonisolated struct CarDetail: Codable, Identifiable, Sendable {
     let photos: [CarPhoto]
     let photoLimit: Int
     let canUpload: Bool
+    // Usual intervals by service type, to fill in a new reminder.
+    let reminderIntervals: [String: ReminderInterval]?
+}
+
+nonisolated struct ReminderInterval: Codable, Sendable {
+    let intervalMiles: Int?
+    let intervalMonths: Int?
 }
 
 nonisolated struct CarReminder: Codable, Identifiable, Sendable {
@@ -166,8 +173,16 @@ nonisolated struct TimelineEntry: Codable, Identifiable, Sendable {
     let miles: Double
     let estimated: Bool
     let overdue: Bool?
+    // A website path to what the entry is about, like "/car/<id>/service/<recordId>".
+    let href: String?
 
     var id: String { key }
+
+    // What the entry opens: ("service" | "mods" | "reminders", item id).
+    var target: (kind: String, id: String)? {
+        guard let parts = href?.split(separator: "/"), parts.count >= 4 else { return nil }
+        return (String(parts[parts.count - 2]), String(parts[parts.count - 1]))
+    }
     var date: Date { Date(timeIntervalSince1970: t / 1000) }
 }
 
@@ -194,4 +209,137 @@ nonisolated struct ModOptions: Codable, Sendable {
         let value: ModStatus
         let label: String
     }
+}
+
+nonisolated struct Choice: Codable, Hashable, Sendable {
+    let value: String
+    let label: String
+    let hint: String?
+}
+
+// What the add-car form picks from.
+nonisolated struct CarCatalog: Codable, Sendable {
+    let makes: [Make]
+    let driving: [Choice]
+    let roads: [Choice]
+    let conditions: [Choice]
+    let caution: [Choice]
+    let defaults: DrivingAnswers
+
+    nonisolated struct Make: Codable, Hashable, Sendable {
+        let name: String
+        let models: [String]
+    }
+}
+
+nonisolated struct DrivingAnswers: Codable, Equatable, Sendable {
+    var driving: String
+    var roads: String
+    var conditions: [String]
+    var caution: String
+}
+
+// The reminders a new car would start with.
+nonisolated struct PlanPreview: Codable, Sendable {
+    let source: String
+    let makeName: String?
+    let adjustedFor: [String]
+    let items: [Item]
+
+    nonisolated struct Item: Codable, Hashable, Sendable {
+        let service: String
+        let task: String
+        let interval: String
+        let usual: String?
+    }
+}
+
+nonisolated struct DecodedVin: Codable, Sendable {
+    let year: String
+    let make: String
+    let model: String
+    let trim: String
+}
+
+nonisolated struct EmailSettings: Codable, Sendable {
+    var reminderEmails: Bool
+    var reminderPercent: Int?
+    var pushReminders: Bool
+}
+
+// What a test email or notification answers.
+nonisolated struct Notice: Decodable, Sendable {
+    let message: String
+}
+
+nonisolated struct Costs: Codable, Sendable {
+    let total: Double
+    let lastYear: Double
+    let serviceTotal: Double
+    let modsTotal: Double
+    let months: [Month]
+    let perCar: [CarCost]
+    let topCategories: [Category]
+
+    nonisolated struct Month: Codable, Identifiable, Sendable {
+        let month: String
+        let label: String
+        let service: Double
+        let mods: Double
+        var id: String { month }
+    }
+
+    nonisolated struct CarCost: Codable, Identifiable, Sendable {
+        let id: String
+        let name: String
+        let service: Double
+        let mods: Double
+    }
+
+    nonisolated struct Category: Codable, Sendable {
+        let label: String
+        let amount: Double
+    }
+}
+
+// What a scan reads from a photo, for the person to check before saving.
+nonisolated struct ScannedPart: Codable, Sendable {
+    let name: String
+    let url: String
+    let quantity: String
+    let price: String
+    let trackPrice: Bool
+}
+
+nonisolated struct ExtraService: Codable, Sendable {
+    let category: String
+    let title: String
+    let cost: String
+}
+
+nonisolated struct ScannedReceipt: Codable, Sendable {
+    let values: [String: String]
+    let parts: [ScannedPart]
+    let extras: [ExtraService]
+}
+
+nonisolated struct ScannedMod: Codable, Sendable {
+    let values: [String: String]
+    let parts: [ScannedPart]
+}
+
+nonisolated struct DraftRecord: Codable, Sendable {
+    let category: String
+    let title: String
+    let servicedOn: String
+    let mileage: String
+    let cost: String
+    let shop: String
+    let notes: String
+    let parts: [ScannedPart]
+}
+
+nonisolated struct ScannedHistory: Codable, Sendable {
+    let entries: [DraftRecord]
+    let unreadable: String?
 }
