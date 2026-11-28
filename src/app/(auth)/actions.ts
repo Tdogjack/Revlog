@@ -1,5 +1,6 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import {
@@ -21,6 +22,12 @@ function readCredentials(formData: FormData) {
   const email = String(formData.get("email") ?? "").trim();
   const password = String(formData.get("password") ?? "");
   return { email, password };
+}
+
+// Drops pages the browser kept from the previous account, like the garage
+// redirect to that account's last car, whenever who's signed in changes.
+function forgetPreviousAccount() {
+  revalidatePath("/", "layout");
 }
 
 async function siteOrigin() {
@@ -47,13 +54,15 @@ export async function signUp(_prev: AuthState, formData: FormData): Promise<Auth
   if (!result.session) {
     return { message: "Check your email for a link to confirm your account." };
   }
-  redirect("/garage");
+  forgetPreviousAccount();
+  redirect("/welcome");
 }
 
 export async function signIn(_prev: AuthState, formData: FormData): Promise<AuthState> {
   const { email, password } = readCredentials(formData);
   const result = await signInWithPassword(await createClient(), email, password);
   if ("error" in result) return { error: result.error };
+  forgetPreviousAccount();
   redirect(safeNext(formData.get("next")));
 }
 
@@ -149,5 +158,6 @@ export async function signOut() {
   const supabase = await createClient();
   // Only this browser. The default would also sign the phone app out.
   await supabase.auth.signOut({ scope: "local" });
+  forgetPreviousAccount();
   redirect("/");
 }

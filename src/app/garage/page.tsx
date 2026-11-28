@@ -6,6 +6,7 @@ import { Suspense } from "react";
 import { Car } from "lucide-react";
 import { requireUser } from "@/lib/auth";
 import { CURRENT_CAR_COOKIE } from "@/lib/current-car";
+import { ONBOARDED_COOKIE } from "@/lib/onboarding";
 import { listVehicles } from "@/lib/vehicles";
 
 export const metadata: Metadata = { title: "Your garage · Revlog" };
@@ -23,6 +24,10 @@ export default function GaragePage() {
 async function OpenCar() {
   const user = await requireUser();
   const cars = await listVehicles(user.id);
+  const cookieStore = await cookies();
+
+  // New accounts (email, Google, or Apple) land here first; setup runs once.
+  if (cars.length === 0 && !cookieStore.has(ONBOARDED_COOKIE)) redirect("/welcome");
 
   if (cars.length === 0) {
     return (
@@ -42,7 +47,7 @@ async function OpenCar() {
     );
   }
 
-  const last = (await cookies()).get(CURRENT_CAR_COOKIE)?.value;
+  const last = cookieStore.get(CURRENT_CAR_COOKIE)?.value;
   const car = cars.find((c) => c.id === last) ?? cars[0];
   redirect(`/garage/${car.id}`);
 }
