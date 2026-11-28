@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { BackLink } from "@/components/back-link";
-import { notFound } from "next/navigation";
+import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { requireUser } from "@/lib/auth";
 import { isEmailVerified } from "@/lib/email-verification";
@@ -45,7 +45,9 @@ async function NewService({ params, searchParams }: Pick<Props, "params" | "sear
     getVehicle(user.id, id),
     listServiceTypes(user.id),
   ]);
-  if (!car) notFound();
+  // A car that isn't this account's (deleted, or from another login) goes
+  // back to the garage rather than a dead end.
+  if (!car) redirect("/garage");
   const reminders = await listReminders(user.id, car.id);
   // "Mark done" on a reminder starts from that reminder's type and name.
   const reminder =

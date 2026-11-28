@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { BackLink } from "@/components/back-link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
 import { requireUser } from "@/lib/auth";
 import { isEmailVerified } from "@/lib/email-verification";
@@ -36,7 +36,9 @@ async function EditService({ params, searchParams }: Pick<Props, "params" | "sea
     getVehicle(user.id, id),
     listServiceTypes(user.id),
   ]);
-  if (!car) notFound();
+  // A car that isn't this account's (deleted, or from another login) goes
+  // back to the garage rather than a dead end.
+  if (!car) redirect("/garage");
   const record = await getServiceRecord(user.id, car.id, recordId);
   if (!record) notFound();
   const [recordParts, recordPhotos] = await Promise.all([
