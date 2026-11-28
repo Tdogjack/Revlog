@@ -180,3 +180,18 @@ nonisolated struct ServiceType: Codable, Hashable, Sendable {
 nonisolated struct Created: Decodable, Sendable {
     let id: String
 }
+
+nonisolated struct ModOptions: Codable, Sendable {
+    let categories: [Choice]
+    let statuses: [StatusChoice]
+
+    nonisolated struct Choice: Codable, Hashable, Sendable {
+        let value: String
+        let label: String
+    }
+
+    nonisolated struct StatusChoice: Codable, Hashable, Sendable {
+        let value: ModStatus
+        let label: String
+    }
+}

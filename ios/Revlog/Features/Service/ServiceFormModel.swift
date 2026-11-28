@@ -1,34 +1,6 @@
 import Foundation
 import Observation
 
-struct PartDraft: Identifiable {
-    let id = UUID()
-    var name = ""
-    var quantity = "1"
-    // Per item; the server multiplies by quantity for the total.
-    var price = ""
-    var url = ""
-    var trackPrice = false
-
-    var isBlank: Bool {
-        name.trimmingCharacters(in: .whitespaces).isEmpty
-            && url.trimmingCharacters(in: .whitespaces).isEmpty
-            && price.trimmingCharacters(in: .whitespaces).isEmpty
-    }
-
-    fileprivate var body: PartBody {
-        PartBody(name: name, url: url, quantity: quantity, price: price, trackPrice: trackPrice && !url.isEmpty)
-    }
-}
-
-private nonisolated struct PartBody: Encodable {
-    let name: String
-    let url: String
-    let quantity: String
-    let price: String
-    let trackPrice: Bool
-}
-
 // Field names match readServiceFields in src/lib/service-log.ts.
 private nonisolated struct ServiceBody: Encodable {
     let category: String
@@ -119,11 +91,6 @@ final class ServiceFormModel {
         errorMessage = nil
         defer { isSaving = false }
 
-        let filled = parts.filter { !$0.isBlank }.map(\.body)
-        let partsJSON = filled.isEmpty
-            ? nil
-            : (try? JSONEncoder().encode(filled)).flatMap { String(data: $0, encoding: .utf8) }
-
         let body = ServiceBody(
             category: category,
             newType: isNewType ? newType : "",
@@ -134,7 +101,7 @@ final class ServiceFormModel {
             shop: shop,
             notes: notes,
             reminderId: reminderId,
-            parts: partsJSON
+            parts: PartsPayload.encode(parts)
         )
         do {
             let _: Created = try await APIClient.shared.request(
