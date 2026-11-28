@@ -20,11 +20,11 @@ export async function CarSwitcher({ currentId }: { currentId: string }) {
   return (
     <nav aria-label="Your cars" className="-mx-4 sm:-mx-6">
       <RememberCar id={currentId} />
-      <ul className="flex snap-x gap-2 overflow-x-auto px-4 [scrollbar-width:none] sm:gap-3 sm:px-6">
+      <ul className="flex snap-x scroll-px-4 gap-2 overflow-x-auto px-4 [scrollbar-width:none] sm:scroll-px-6 sm:gap-3 sm:px-6">
         {cars.map((car) => {
           const current = car.id === currentId;
           return (
-            <li key={car.id} className="flex">
+            <li key={car.id} className="flex shrink-0">
               <Link
                 href={`/garage/${car.id}`}
                 aria-current={current ? "page" : undefined}
@@ -37,7 +37,7 @@ export async function CarSwitcher({ currentId }: { currentId: string }) {
                 <VehiclePhoto
                   src={car.photoPath ? thumbs.get(car.photoPath) : null}
                   alt=""
-                  className="h-8 w-11 rounded-lg"
+                  className="h-8 w-11 shrink-0 rounded-lg"
                 />
                 <span
                   className={`max-w-40 truncate text-sm font-semibold ${current ? "text-chalk" : "text-steel"}`}
@@ -49,7 +49,7 @@ export async function CarSwitcher({ currentId }: { currentId: string }) {
             </li>
           );
         })}
-        <li className="flex">
+        <li className="flex shrink-0">
           <Link
             href="/garage/new"
             className={`${tileClass} border-dashed border-graphite pl-3 text-steel hover:border-steel hover:text-chalk`}
@@ -59,7 +59,7 @@ export async function CarSwitcher({ currentId }: { currentId: string }) {
           </Link>
         </li>
         {cars.length > 1 && (
-          <li className="flex items-center">
+          <li className="flex shrink-0 items-center">
             <Link href="/garage/cars" className="nav-link shrink-0 gap-1.5">
               <ArrowUpDown className="h-4 w-4" aria-hidden />
               Reorder cars
