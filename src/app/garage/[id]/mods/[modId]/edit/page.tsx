@@ -1,3 +1,4 @@
+import { FormSkeleton } from "@/components/form-skeleton";
 import type { Metadata } from "next";
 import { BackLink } from "@/components/back-link";
 import { notFound, redirect } from "next/navigation";
@@ -19,7 +20,7 @@ type Props = PageProps<"/garage/[id]/mods/[modId]/edit">;
 export default function EditModPage({ params, searchParams }: Props) {
   return (
     <div className="mx-auto max-w-xl">
-      <Suspense fallback={<p className="text-sm text-steel">Loading…</p>}>
+      <Suspense fallback={<FormSkeleton />}>
         <EditMod params={params} searchParams={searchParams} />
       </Suspense>
     </div>
@@ -30,8 +31,8 @@ async function EditMod({ params, searchParams }: Pick<Props, "params" | "searchP
   const [{ id, modId }, { photos: photoStatus }] = await Promise.all([params, searchParams]);
   const failed = photoStatus === "failed";
   const user = await requireUser();
-  const photosLocked = !(await isEmailVerified(user.id));
-  const car = await getVehicle(user.id, id);
+  const [verified, car] = await Promise.all([isEmailVerified(user.id), getVehicle(user.id, id)]);
+  const photosLocked = !verified;
   // A car that isn't this account's (deleted, or from another login) goes
   // back to the garage rather than a dead end.
   if (!car) redirect("/garage");

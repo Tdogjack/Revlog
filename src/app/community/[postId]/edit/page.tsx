@@ -1,3 +1,4 @@
+import { FormSkeleton } from "@/components/form-skeleton";
 import type { Metadata } from "next";
 import { BackLink } from "@/components/back-link";
 import { notFound, redirect } from "next/navigation";
@@ -16,7 +17,7 @@ export const metadata: Metadata = { title: "Edit post · Revlog" };
 export default function EditPostPage({ params }: PageProps<"/community/[postId]/edit">) {
   return (
     <div className="mx-auto max-w-2xl">
-      <Suspense fallback={<p className="mt-6 text-sm text-steel">Loading…</p>}>
+      <Suspense fallback={<FormSkeleton />}>
         <EditPost params={params} />
       </Suspense>
     </div>

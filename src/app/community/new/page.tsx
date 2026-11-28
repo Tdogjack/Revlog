@@ -1,3 +1,4 @@
+import { FormSkeleton } from "@/components/form-skeleton";
 import type { Metadata } from "next";
 import { BackLink } from "@/components/back-link";
 import Link from "next/link";
@@ -21,7 +22,7 @@ export default function NewPostPage({ searchParams }: PageProps<"/community/new"
   return (
     <div className="mx-auto max-w-2xl">
       <BackLink href="/community">Community</BackLink>
-      <Suspense fallback={<p className="mt-6 text-sm text-steel">Loading…</p>}>
+      <Suspense fallback={<FormSkeleton />}>
         <NewPost searchParams={searchParams} />
       </Suspense>
     </div>
@@ -41,13 +42,17 @@ async function NewPost({ searchParams }: Pick<PageProps<"/community/new">, "sear
 
   const user = await getUser();
   if (!user) redirect(`/login?next=${encodeURIComponent(here)}`);
-  if (!(await getProfile(user.id))) redirect(`/username?next=${encodeURIComponent(here)}`);
-
-  const car = vehicleId ? await getVehicle(user.id, vehicleId) : null;
-  const canUpload = await isEmailVerified(user.id);
+  const [profile, car, canUpload] = await Promise.all([
+    getProfile(user.id),
+    vehicleId ? getVehicle(user.id, vehicleId) : null,
+    isEmailVerified(user.id),
+  ]);
+  if (!profile) redirect(`/username?next=${encodeURIComponent(here)}`);
   if (!car) return <ChooseCar userId={user.id} />;
-  const mod = modId ? await getMod(user.id, car.id, modId) : null;
-  const buildPostId = await getBuildPostId(user.id, car.id);
+  const [mod, buildPostId] = await Promise.all([
+    modId ? getMod(user.id, car.id, modId) : null,
+    getBuildPostId(user.id, car.id),
+  ]);
   const build = isBuild && buildPostId ? await getPost(buildPostId, user.id) : null;
 
   // A mod post offers that mod's photos first, then the build library.

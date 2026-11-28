@@ -1,3 +1,4 @@
+import { FormSkeleton } from "@/components/form-skeleton";
 import type { Metadata } from "next";
 import { BackLink } from "@/components/back-link";
 import { redirect } from "next/navigation";
@@ -14,7 +15,7 @@ type Props = PageProps<"/garage/[id]/edit">;
 export default function EditVehiclePage({ params }: Props) {
   return (
     <div className="mx-auto max-w-xl">
-      <Suspense fallback={<p className="text-sm text-steel">Loading…</p>}>
+      <Suspense fallback={<FormSkeleton />}>
         <EditVehicle params={params} />
       </Suspense>
     </div>

@@ -114,7 +114,9 @@ async function readHistory(
   }
 
   try {
-    const response = await new Anthropic().messages.parse({
+    // A long PDF takes a while; cap it under the function limit instead of the
+    // SDK default of ten minutes.
+    const response = await new Anthropic({ timeout: 240_000, maxRetries: 0 }).messages.parse({
       model: MODEL,
       max_tokens: MAX_OUTPUT_TOKENS,
       output_config: { effort: "medium", format: zodOutputFormat(historySchema) },
