@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { BackLink } from "@/components/back-link";
-import { notFound } from "next/navigation";
+import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { requireUser } from "@/lib/auth";
 import { isEmailVerified } from "@/lib/email-verification";
@@ -43,7 +43,9 @@ async function ImportHistory({ params, searchParams }: Pick<Props, "params" | "s
     listServiceTypes(user.id),
     isEmailVerified(user.id),
   ]);
-  if (!car) notFound();
+  // A car that isn't this account's (deleted, or from another login) goes
+  // back to the garage rather than a dead end.
+  if (!car) redirect("/garage");
   const records = await listServiceRecords(user.id, car.id);
   const isNewCar = justAdded === "1";
   const name = car.nickname ?? vehicleName(car);

@@ -19,7 +19,9 @@ export async function CarSwitcher({ currentId }: { currentId: string }) {
 
   return (
     <nav aria-label="Your cars" className="-mx-4 sm:-mx-6">
-      <RememberCar id={currentId} />
+      {/* Only a car of this account's is remembered, so a stale link can't
+          stick as the car the garage reopens on. */}
+      {cars.some((c) => c.id === currentId) && <RememberCar id={currentId} />}
       <ul className="flex snap-x gap-2 overflow-x-auto px-4 [scrollbar-width:none] sm:gap-3 sm:px-6">
         {cars.map((car) => {
           const current = car.id === currentId;
