@@ -10,6 +10,20 @@ final class GarageModel {
 
     private(set) var state: State = .loading
 
+    var cars: [GarageCar] {
+        if case .loaded(let cars) = state { cars } else { [] }
+    }
+
+    // Puts the cars in the order they were dragged into. Favorites stay above the rest.
+    func move(from source: IndexSet, to destination: Int) async {
+        struct Body: Encodable { let order: [String] }
+        var reordered = cars
+        reordered.move(fromOffsets: source, toOffset: destination)
+        state = .loaded(reordered)
+        let _: Empty? = try? await APIClient.shared.request("vehicles/order", method: "PUT", body: Body(order: reordered.map(\.id)))
+        await load()
+    }
+
     func load() async {
         do {
             state = .loaded(try await APIClient.shared.request("vehicles"))
@@ -25,16 +39,38 @@ final class GarageModel {
 
 struct GarageView: View {
     @State private var model = GarageModel()
+    @State private var path = NavigationPath()
+    @State private var addingCar = false
+    @Environment(Session.self) private var session
 
     var body: some View {
-        NavigationStack {
+        NavigationStack(path: $path) {
             content
                 .navigationTitle("Garage")
                 .navigationDestination(for: CarRoute.self) { route in
-                    CarDetailView(route: route)
+                    CarDetailView(route: route, path: $path)
+                }
+                .communityDestinations()
+                .toolbar {
+                    if model.cars.count > 1 {
+                        ToolbarItem(placement: .topBarLeading) { EditButton() }
+                    }
+                    ToolbarItem(placement: .primaryAction) {
+                        Button("Add car", systemImage: "plus") { addingCar = true }
+                    }
                 }
                 .task { await model.load() }
                 .refreshable { await model.load() }
+                .sheet(isPresented: $addingCar) {
+                    CarFormView(canUpload: session.me?.emailVerified ?? false) { id in
+                        Task {
+                            await model.load()
+                            if let id, let car = model.cars.first(where: { $0.id == id }) {
+                                path.append(CarRoute(id: id, title: car.nickname ?? car.name))
+                            }
+                        }
+                    }
+                }
         }
     }
 
@@ -52,15 +88,23 @@ struct GarageView: View {
                 Button("Try again") { Task { await model.load() } }
             }
         case .loaded(let cars) where cars.isEmpty:
-            ContentUnavailableView(
-                "No cars yet",
-                systemImage: "car",
-                description: Text("Cars you add show up here.")
-            )
+            ContentUnavailableView {
+                Label("No cars yet", systemImage: "car")
+            } description: {
+                Text("Add your car to track its service, reminders, and build.")
+            } actions: {
+                Button("Add car") { addingCar = true }
+                    .buttonStyle(.borderedProminent)
+            }
         case .loaded(let cars):
-            List(cars) { car in
-                NavigationLink(value: CarRoute(id: car.id, title: car.nickname ?? car.name)) {
-                    CarRow(car: car)
+            List {
+                ForEach(cars) { car in
+                    NavigationLink(value: CarRoute(id: car.id, title: car.nickname ?? car.name)) {
+                        CarRow(car: car)
+                    }
+                }
+                .onMove { source, destination in
+                    Task { await model.move(from: source, to: destination) }
                 }
             }
         }

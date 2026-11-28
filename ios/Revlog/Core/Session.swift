@@ -38,8 +38,57 @@ final class Session {
         status = .signedIn
     }
 
+    // For Apple and Google, which hand back tokens of their own.
+    func signIn(with tokens: Tokens) {
+        api.accept(tokens)
+        status = .signedIn
+    }
+
+    /// True when the account is signed in; false when the email needs confirming first.
+    func signUp(email: String, password: String, username: String, agreed: Bool) async throws -> Bool {
+        struct Body: Encodable { let email, password, username: String; let agree: Bool }
+        struct Result: Decodable { let tokens: Tokens? }
+        let result: Result = try await api.request(
+            "auth/signup",
+            method: "POST",
+            body: Body(email: email, password: password, username: username, agree: agreed)
+        )
+        guard let tokens = result.tokens else { return false }
+        signIn(with: tokens)
+        return true
+    }
+
     func loadMe() async {
         if let me = try? await api.request("me") as Me { self.me = me }
+    }
+
+    func chooseUsername(_ username: String) async throws {
+        struct Body: Encodable { let username: String }
+        let _: Empty = try await api.request("me/username", method: "POST", body: Body(username: username))
+        await loadMe()
+    }
+
+    func setAiConsent(_ allowed: Bool) async throws {
+        let _: Empty = try await api.request("me/ai-consent", method: allowed ? "POST" : "DELETE", body: Empty())
+        await loadMe()
+    }
+
+    /// True when the email was already confirmed, so no link was sent.
+    func resendConfirmation() async throws -> Bool {
+        struct Result: Decodable { let alreadyConfirmed: Bool }
+        let result: Result = try await api.request("me/resend-confirmation", method: "POST", body: Empty())
+        if result.alreadyConfirmed { await loadMe() }
+        return result.alreadyConfirmed
+    }
+
+    // Both app stores require deleting the account inside the app.
+    func deleteAccount(confirm: String) async throws {
+        struct Body: Encodable { let confirm: String }
+        let _: Empty = try await api.request("me", method: "DELETE", body: Body(confirm: confirm))
+        api.forget()
+        await ImageStore.shared.removeAll()
+        me = nil
+        status = .signedOut
     }
 
     func signOut() async {
