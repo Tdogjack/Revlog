@@ -170,3 +170,13 @@ nonisolated struct TimelineEntry: Codable, Identifiable, Sendable {
     var id: String { key }
     var date: Date { Date(timeIntervalSince1970: t / 1000) }
 }
+
+nonisolated struct ServiceType: Codable, Hashable, Sendable {
+    let value: String
+    let label: String
+}
+
+// What a create call sends back.
+nonisolated struct Created: Decodable, Sendable {
+    let id: String
+}

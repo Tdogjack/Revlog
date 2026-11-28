@@ -17,6 +17,10 @@ final class CarDetailModel {
     private(set) var state: State = .loading
     private let carId: String
 
+    var car: CarDetail? {
+        if case .loaded(let car) = state { car } else { nil }
+    }
+
     init(carId: String) {
         self.carId = carId
     }
@@ -33,9 +37,18 @@ final class CarDetailModel {
     }
 }
 
+// What the log-service sheet opens with.
+private struct ServiceDraft: Identifiable {
+    let id = UUID()
+    let currentMileage: Int
+    var reminder: CarReminder?
+}
+
 struct CarDetailView: View {
     let route: CarRoute
     @State private var model: CarDetailModel
+    @State private var serviceDraft: ServiceDraft?
+    @State private var savedCount = 0
 
     init(route: CarRoute) {
         self.route = route
@@ -46,8 +59,32 @@ struct CarDetailView: View {
         content
             .navigationTitle(route.title)
             .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                if let car = model.car {
+                    ToolbarItem(placement: .primaryAction) {
+                        Button("Log service", systemImage: "wrench.and.screwdriver") {
+                            logService(for: car)
+                        }
+                    }
+                }
+            }
             .task { await model.load() }
             .refreshable { await model.load() }
+            .sheet(item: $serviceDraft) { draft in
+                ServiceFormView(
+                    carId: route.id,
+                    currentMileage: draft.currentMileage,
+                    reminder: draft.reminder
+                ) {
+                    savedCount += 1
+                    Task { await model.load() }
+                }
+            }
+            .sensoryFeedback(.success, trigger: savedCount)
+    }
+
+    private func logService(for car: CarDetail, reminder: CarReminder? = nil) {
+        serviceDraft = ServiceDraft(currentMileage: car.currentMileage, reminder: reminder)
     }
 
     @ViewBuilder
@@ -71,7 +108,9 @@ struct CarDetailView: View {
                         MileageChart(timeline: timeline)
                     }
                 }
-                RemindersSection(reminders: car.reminders)
+                RemindersSection(reminders: car.reminders) { reminder in
+                    logService(for: car, reminder: reminder)
+                }
                 BuildSection(mods: car.mods)
                 ServiceLogSection(records: car.records)
                 if !car.photos.isEmpty {
