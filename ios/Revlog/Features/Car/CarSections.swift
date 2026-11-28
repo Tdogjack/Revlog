@@ -15,6 +15,7 @@ struct EmptyRow: View {
 
 struct RemindersSection: View {
     let reminders: [CarReminder]
+    let onLog: (CarReminder) -> Void
 
     var body: some View {
         Section("Reminders") {
@@ -26,6 +27,13 @@ struct RemindersSection: View {
             } else {
                 ForEach(reminders) { reminder in
                     ReminderRow(reminder: reminder)
+                        .swipeActions(edge: .leading) {
+                            Button("Log it", systemImage: "checkmark") { onLog(reminder) }
+                                .tint(.green)
+                        }
+                        .contextMenu {
+                            Button("Log this service", systemImage: "checkmark.circle") { onLog(reminder) }
+                        }
                 }
             }
         }
