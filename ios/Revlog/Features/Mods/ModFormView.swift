@@ -2,19 +2,41 @@ import SwiftUI
 
 struct ModFormView: View {
     let onSaved: () -> Void
+    let photos: [CarPhoto]
+    let canUpload: Bool
 
     @State private var model: ModFormModel
     @State private var confirmingDiscard = false
+    @State private var confirmingDelete = false
     @Environment(\.dismiss) private var dismiss
 
-    init(carId: String, currentMileage: Int, onSaved: @escaping () -> Void) {
+    init(
+        carId: String,
+        currentMileage: Int,
+        mod: CarMod? = nil,
+        photos: [CarPhoto] = [],
+        canUpload: Bool = false,
+        onSaved: @escaping () -> Void
+    ) {
         self.onSaved = onSaved
-        _model = State(initialValue: ModFormModel(carId: carId, currentMileage: currentMileage))
+        self.photos = photos
+        self.canUpload = canUpload
+        _model = State(initialValue: ModFormModel(carId: carId, currentMileage: currentMileage, mod: mod))
     }
 
     var body: some View {
         NavigationStack {
             Form {
+                if !model.isEditing {
+                    ScanBox<ScannedMod>(
+                        path: "scans/mod",
+                        label: "Scan an order or listing",
+                        intro: "Scan an order email, receipt, or product listing and the form fills itself in.",
+                        canUpload: canUpload
+                    ) { scan, photo in
+                        model.apply(scan, photo: photo)
+                    }
+                }
                 partSection
                 if let options = model.options {
                     statusSection(options)
@@ -30,15 +52,46 @@ struct ModFormView: View {
                     )
                     .lineLimit(3...8)
                 }
-                PartsSection(title: model.isPlanned ? "Parts wanted" : "Parts used", parts: $model.parts)
+                PartsSection(title: model.isPlanned ? "Parts wanted" : "Parts used", parts: $model.parts, carId: model.carId)
+                FormPhotosSection(
+                    existing: photos,
+                    carId: model.carId,
+                    canUpload: canUpload,
+                    room: max(0, 10 - photos.count),
+                    picked: $model.newPhotos
+                )
                 if let error = model.errorMessage {
                     Section {
                         Label(error, systemImage: "exclamationmark.triangle.fill")
                             .foregroundStyle(.red)
                     }
                 }
+                if model.isEditing {
+                    Section {
+                        Button("Delete mod", role: .destructive) {
+                            confirmingDelete = true
+                        }
+                        .frame(maxWidth: .infinity)
+                        .confirmationDialog(
+                            "Delete this mod?",
+                            isPresented: $confirmingDelete,
+                            titleVisibility: .visible
+                        ) {
+                            Button("Delete mod", role: .destructive) {
+                                Task {
+                                    if await model.delete() {
+                                        onSaved()
+                                        dismiss()
+                                    }
+                                }
+                            }
+                        } message: {
+                            Text("Its parts and photos are deleted too. This can't be undone.")
+                        }
+                    }
+                }
             }
-            .navigationTitle("Add mod")
+            .navigationTitle(model.isEditing ? "Edit mod" : "Add mod")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { toolbar }
             .task { await model.loadOptions() }
@@ -134,7 +187,7 @@ struct ModFormView: View {
                 }
             }
             .confirmationDialog(
-                "Discard this mod?",
+                model.isEditing ? "Discard your changes?" : "Discard this mod?",
                 isPresented: $confirmingDiscard,
                 titleVisibility: .visible
             ) {

@@ -1,3 +1,4 @@
+import AuthenticationServices
 import SwiftUI
 
 struct SignInView: View {
@@ -6,6 +7,7 @@ struct SignInView: View {
     @State private var password = ""
     @State private var isSigningIn = false
     @State private var errorMessage: String?
+    @State private var appleNonce = ""
     @FocusState private var focus: Field?
 
     private enum Field {
@@ -21,6 +23,45 @@ struct SignInView: View {
         NavigationStack {
             Form {
                 Section {
+                    VStack(spacing: 6) {
+                        Image("Logo")
+                            .resizable()
+                            .scaledToFit()
+                            .frame(width: 72, height: 72)
+                            .clipShape(.rect(cornerRadius: 16))
+                        Text("Your car's service log, reminders, and build.")
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                            .multilineTextAlignment(.center)
+                    }
+                    .frame(maxWidth: .infinity)
+                    .listRowBackground(Color.clear)
+                }
+
+                Section {
+                    SignInWithAppleButton(.signIn) { request in
+                        appleNonce = ProviderSignIn.randomHex(32)
+                        request.requestedScopes = [.fullName, .email]
+                        request.nonce = ProviderSignIn.sha256Hex(appleNonce)
+                    } onCompletion: { result in
+                        Task { await finishApple(result) }
+                    }
+                    .signInWithAppleButtonStyle(.black)
+                    .frame(height: 48)
+                    .listRowInsets(EdgeInsets())
+                    .disabled(isSigningIn)
+                }
+                Section {
+                    Button {
+                        Task { await signInWithGoogle() }
+                    } label: {
+                        Label("Continue with Google", systemImage: "globe")
+                            .frame(maxWidth: .infinity)
+                    }
+                    .disabled(isSigningIn)
+                }
+
+                Section {
                     TextField("Email", text: $email)
                         .textContentType(.username)
                         .keyboardType(.emailAddress)
@@ -34,6 +75,8 @@ struct SignInView: View {
                         .focused($focus, equals: .password)
                         .submitLabel(.go)
                         .onSubmit(signIn)
+                } header: {
+                    Text("Or use your email")
                 } footer: {
                     if let errorMessage {
                         Text(errorMessage).foregroundStyle(.red)
@@ -52,6 +95,7 @@ struct SignInView: View {
                 }
 
                 Section {
+                    NavigationLink("Create an account") { SignUpView() }
                     Link("Forgot password?", destination: Config.siteURL.appending(path: "forgot-password"))
                 }
             }
@@ -73,6 +117,38 @@ struct SignInView: View {
             } catch {
                 errorMessage = error.localizedDescription
             }
+        }
+    }
+
+    private func finishApple(_ result: Result<ASAuthorization, Error>) async {
+        errorMessage = nil
+        switch result {
+        case .success(let authorization):
+            guard let credential = authorization.credential as? ASAuthorizationAppleIDCredential else { return }
+            isSigningIn = true
+            defer { isSigningIn = false }
+            do {
+                let tokens = try await ProviderSignIn.apple(identityToken: credential.identityToken, nonce: appleNonce)
+                session.signIn(with: tokens)
+            } catch {
+                errorMessage = error.localizedDescription
+            }
+        case .failure(let error):
+            if (error as? ASAuthorizationError)?.code == .canceled { return }
+            errorMessage = ProviderSignIn.Failed().errorDescription
+        }
+    }
+
+    private func signInWithGoogle() async {
+        isSigningIn = true
+        errorMessage = nil
+        defer { isSigningIn = false }
+        do {
+            if let tokens = try await ProviderSignIn.google() {
+                session.signIn(with: tokens)
+            }
+        } catch {
+            errorMessage = error.localizedDescription
         }
     }
 }

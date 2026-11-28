@@ -1,14 +1,182 @@
 import SwiftUI
 
+@Observable
+final class FeedModel {
+    private(set) var options: CommunityOptions?
+    private(set) var posts: [FeedPost] = []
+    private(set) var hasMore = false
+    private(set) var isLoading = false
+    private(set) var loadError: String?
+    private var page = 1
+
+    var sort = ""
+    var tag = ""
+    var query = ""
+
+    func load() async {
+        do {
+            if options == nil {
+                let loaded = try await CommunityOptionsStore.load()
+                options = loaded
+                if sort.isEmpty { sort = loaded.defaultSort }
+            }
+            page = 1
+            let feed = try await fetch(page: 1)
+            posts = feed.posts
+            hasMore = feed.hasMore
+            loadError = nil
+        } catch is CancellationError {
+            return
+        } catch {
+            if posts.isEmpty { loadError = error.localizedDescription }
+        }
+    }
+
+    func loadMore() async {
+        guard hasMore, !isLoading else { return }
+        isLoading = true
+        defer { isLoading = false }
+        do {
+            let feed = try await fetch(page: page + 1)
+            page += 1
+            let known = Set(posts.map(\.id))
+            posts += feed.posts.filter { !known.contains($0.id) }
+            hasMore = feed.hasMore
+        } catch {}
+    }
+
+    func replace(_ post: FeedPost) {
+        if let index = posts.firstIndex(where: { $0.id == post.id }) { posts[index] = post }
+    }
+
+    func remove(postId: String) {
+        posts.removeAll { $0.id == postId }
+    }
+
+    func removePosts(by userId: String) {
+        posts.removeAll { $0.userId == userId }
+    }
+
+    private func fetch(page: Int) async throws -> Feed {
+        var items = [URLQueryItem(name: "page", value: String(page))]
+        if !sort.isEmpty { items.append(URLQueryItem(name: "sort", value: sort)) }
+        if !tag.isEmpty { items.append(URLQueryItem(name: "tag", value: tag)) }
+        let q = query.trimmed
+        if !q.isEmpty { items.append(URLQueryItem(name: "q", value: q)) }
+        var parts = URLComponents()
+        parts.queryItems = items
+        return try await APIClient.shared.request("community/posts\(parts.string ?? "")")
+    }
+}
+
 struct CommunityView: View {
+    @State private var model = FeedModel()
+    @State private var composing = false
+    @State private var path = NavigationPath()
+
     var body: some View {
-        NavigationStack {
-            ContentUnavailableView(
-                "Community is on the way",
-                systemImage: "person.3",
-                description: Text("Posts and builds from other owners will show up here.")
-            )
-            .navigationTitle("Community")
+        NavigationStack(path: $path) {
+            content
+                .navigationTitle("Community")
+                .searchable(text: $model.query, prompt: "Search posts")
+                .onSubmit(of: .search) { Task { await model.load() } }
+                .onChange(of: model.query) { _, query in
+                    if query.isEmpty { Task { await model.load() } }
+                }
+                .toolbar {
+                    if let options = model.options {
+                        ToolbarItem(placement: .topBarLeading) {
+                            filterMenu(options)
+                        }
+                    }
+                    ToolbarItem(placement: .primaryAction) {
+                        Button("New post", systemImage: "square.and.pencil") { composing = true }
+                    }
+                }
+                .task { await model.load() }
+                .refreshable { await model.load() }
+                .onChange(of: model.sort) { Task { await model.load() } }
+                .onChange(of: model.tag) { Task { await model.load() } }
+                .communityDestinations(onPostChange: { model.replace($0) }, onPostGone: { model.remove(postId: $0) })
+                .sheet(isPresented: $composing) {
+                    PostComposerView { postId in
+                        Task { await model.load() }
+                        path.append(PostRoute.post(postId))
+                    }
+                }
+        }
+    }
+
+    private func filterMenu(_ options: CommunityOptions) -> some View {
+        Menu("Sort and filter", systemImage: "line.3.horizontal.decrease") {
+            Picker("Sort", selection: $model.sort) {
+                ForEach(options.sorts, id: \.value) { Text($0.label).tag($0.value) }
+            }
+            Picker("Show", selection: $model.tag) {
+                Text("All posts").tag("")
+                ForEach(options.tags, id: \.value) { Text($0.label).tag($0.value) }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var content: some View {
+        if let error = model.loadError, model.posts.isEmpty {
+            ContentUnavailableView {
+                Label("Can't load the community", systemImage: "wifi.exclamationmark")
+            } description: {
+                Text(error)
+            } actions: {
+                Button("Try again") { Task { await model.load() } }
+            }
+        } else if model.options == nil {
+            ProgressView()
+        } else if model.posts.isEmpty {
+            ContentUnavailableView {
+                Label(model.query.isEmpty ? "No posts yet" : "No posts found", systemImage: "person.3")
+            } description: {
+                Text(model.query.isEmpty ? "Share your car's progress, a mod, or a question." : "Try different words.")
+            } actions: {
+                if model.query.isEmpty {
+                    Button("New post") { composing = true }
+                        .buttonStyle(.borderedProminent)
+                }
+            }
+        } else {
+            List {
+                ForEach(model.posts) { post in
+                    PostCard(post: post)
+                        // A hidden link opens the post, so the card runs edge to edge with no chevron.
+                        .background {
+                            NavigationLink(value: PostRoute.post(post.id)) { EmptyView() }
+                                .opacity(0)
+                        }
+                    .task {
+                        if post.id == model.posts.last?.id { await model.loadMore() }
+                    }
+                }
+                if model.isLoading {
+                    ProgressView().frame(maxWidth: .infinity)
+                }
+            }
+            .listStyle(.plain)
+        }
+    }
+}
+
+extension View {
+    // The post and profile screens, reachable from any community list.
+    func communityDestinations(
+        onPostChange: @escaping (FeedPost) -> Void = { _ in },
+        onPostGone: @escaping (String) -> Void = { _ in }
+    ) -> some View {
+        navigationDestination(for: PostRoute.self) { route in
+            switch route {
+            case .post(let id):
+                PostDetailView(postId: id, onChange: onPostChange, onGone: onPostGone)
+            case .profile(let username):
+                ProfileView(username: username)
+            }
         }
     }
 }
