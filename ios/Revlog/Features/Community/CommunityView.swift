@@ -145,9 +145,12 @@ struct CommunityView: View {
         } else {
             List {
                 ForEach(model.posts) { post in
-                    NavigationLink(value: PostRoute.post(post.id)) {
-                        PostCard(post: post)
-                    }
+                    PostCard(post: post)
+                        // A hidden link opens the post, so the card runs edge to edge with no chevron.
+                        .background {
+                            NavigationLink(value: PostRoute.post(post.id)) { EmptyView() }
+                                .opacity(0)
+                        }
                     .task {
                         if post.id == model.posts.last?.id { await model.loadMore() }
                     }

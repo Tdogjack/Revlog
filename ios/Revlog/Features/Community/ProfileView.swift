@@ -54,9 +54,12 @@ struct ProfileView: View {
                 if !profile.posts.isEmpty {
                     Section("Posts") {
                         ForEach(profile.posts) { post in
-                            NavigationLink(value: PostRoute.post(post.id)) {
-                                PostCard(post: post)
-                            }
+                            PostCard(post: post)
+                                // A hidden link opens the post, so the card runs edge to edge with no chevron.
+                                .background {
+                                    NavigationLink(value: PostRoute.post(post.id)) { EmptyView() }
+                                        .opacity(0)
+                                }
                         }
                     }
                 } else if !profile.blocked {
