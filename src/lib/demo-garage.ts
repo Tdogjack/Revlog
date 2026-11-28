@@ -101,7 +101,7 @@ const SEED: SeedCar[] = [
   {
     id: "m3",
     photo: {
-      src: "/demo/m3.jpg",
+      src: "/demo/m3.webp",
       author: "Damian B Oh",
       license: "CC BY-SA 4.0",
       licenseUrl: "https://creativecommons.org/licenses/by-sa/4.0/",
@@ -165,7 +165,7 @@ const SEED: SeedCar[] = [
   {
     id: "rav4",
     photo: {
-      src: "/demo/rav4.jpg",
+      src: "/demo/rav4.webp",
       author: "Ethan Llamas",
       license: "CC BY-SA 4.0",
       licenseUrl: "https://creativecommons.org/licenses/by-sa/4.0/",
@@ -206,7 +206,7 @@ const SEED: SeedCar[] = [
   {
     id: "miata",
     photo: {
-      src: "/demo/miata.jpg",
+      src: "/demo/miata.webp",
       author: "Elise240SX",
       license: "CC BY-SA 4.0",
       licenseUrl: "https://creativecommons.org/licenses/by-sa/4.0/",

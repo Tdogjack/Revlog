@@ -17,6 +17,6 @@ export function VehiclePhoto({ src, alt, className = "h-14 w-14" }: Props) {
   return (
     // Signed Supabase links expire, so they skip Next's image optimizer.
     // eslint-disable-next-line @next/next/no-img-element
-    <img src={src} alt={alt} className={`shrink-0 rounded-lg object-cover ${className}`} />
+    <img src={src} alt={alt} decoding="async" className={`shrink-0 rounded-lg object-cover ${className}`} />
   );
 }

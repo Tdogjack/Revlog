@@ -57,6 +57,7 @@ export async function redeemOAuthCode(code: string, codeVerifier: string) {
     method: "POST",
     headers: { apikey: supabaseKey, "Content-Type": "application/json" },
     body: JSON.stringify({ auth_code: code, code_verifier: codeVerifier }),
+    signal: AbortSignal.timeout(10_000),
   });
   if (!res.ok) return null;
   const session = (await res.json()) as Session;

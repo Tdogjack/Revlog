@@ -1,5 +1,6 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
+import { cache } from "react";
 import { and, desc, eq, lt } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/db";
@@ -52,13 +53,16 @@ export const serviceRecordInput = z
 
 export type ServiceRecordInput = z.infer<typeof serviceRecordInput>;
 
-export function listServiceRecords(userId: string, vehicleId: string) {
+export const listServiceRecords = cache(async function listServiceRecords(
+  userId: string,
+  vehicleId: string,
+) {
   return db
     .select()
     .from(serviceRecords)
     .where(and(eq(serviceRecords.vehicleId, vehicleId), eq(serviceRecords.userId, userId)))
     .orderBy(desc(serviceRecords.servicedOn), desc(serviceRecords.createdAt));
-}
+});
 
 // Just what reminders need, across all of a user's cars.
 export function listServiceDates(userId: string) {

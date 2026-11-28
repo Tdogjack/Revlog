@@ -1,3 +1,4 @@
+import { FormSkeleton } from "@/components/form-skeleton";
 import type { Metadata } from "next";
 import { BackLink } from "@/components/back-link";
 import { redirect } from "next/navigation";
@@ -14,7 +15,7 @@ export const metadata: Metadata = { title: "Add a mod · Revlog" };
 export default function NewModPage({ params }: PageProps<"/garage/[id]/mods/new">) {
   return (
     <div className="mx-auto max-w-xl">
-      <Suspense fallback={<p className="text-sm text-steel">Loading…</p>}>
+      <Suspense fallback={<FormSkeleton />}>
         <NewMod params={params} />
       </Suspense>
     </div>
@@ -24,8 +25,8 @@ export default function NewModPage({ params }: PageProps<"/garage/[id]/mods/new"
 async function NewMod({ params }: Pick<PageProps<"/garage/[id]/mods/new">, "params">) {
   const { id } = await params;
   const user = await requireUser();
-  const photosLocked = !(await isEmailVerified(user.id));
-  const car = await getVehicle(user.id, id);
+  const [verified, car] = await Promise.all([isEmailVerified(user.id), getVehicle(user.id, id)]);
+  const photosLocked = !verified;
   // A car that isn't this account's (deleted, or from another login) goes
   // back to the garage rather than a dead end.
   if (!car) redirect("/garage");

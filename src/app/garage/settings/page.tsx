@@ -23,7 +23,15 @@ export default function SettingsPage() {
   return (
     <div className="mx-auto max-w-2xl">
       <h1 className="font-display text-4xl font-semibold">Settings</h1>
-      <Suspense fallback={null}>
+      <Suspense
+        fallback={
+          <div className="mt-8 space-y-8" aria-busy="true" aria-label="Loading">
+            <div className="skeleton h-40" />
+            <div className="skeleton h-56" />
+            <div className="skeleton h-32" />
+          </div>
+        }
+      >
         <SettingsSections />
       </Suspense>
     </div>

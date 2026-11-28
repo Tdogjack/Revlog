@@ -368,7 +368,7 @@ export function PostPreview() {
   return (
     <MiataPost>
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src="/demo/miata.jpg" alt="" className="mt-3 aspect-[16/9] w-full rounded-md object-cover" />
+      <img src="/demo/miata.webp" alt="" loading="lazy" decoding="async" className="mt-3 aspect-[16/9] w-full rounded-md object-cover" />
       <div className="mt-3 flex justify-between text-sm">
         <span className="underline decoration-graphite underline-offset-2">Racing Beat 11221</span>
         <span className="text-steel tabular-nums">$449.00</span>
@@ -407,7 +407,7 @@ export function PrivatePreview() {
     <div className={`${panel} flex flex-col justify-between`}>
       <div className="flex items-center gap-4">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/demo/m3.jpg" alt="" className="aspect-[4/3] w-32 rounded-md object-cover" />
+        <img src="/demo/m3.webp" alt="" loading="lazy" decoding="async" className="aspect-[4/3] w-32 rounded-md object-cover" />
         <div className="min-w-0">
           <p className="font-display text-2xl font-semibold">Track toy</p>
           <p className="mt-1 flex items-center gap-1.5 text-sm text-steel">
