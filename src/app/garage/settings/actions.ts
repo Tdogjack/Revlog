@@ -1,9 +1,11 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { removeAccount } from "@/lib/account";
 import { requireUser } from "@/lib/auth";
+import { CURRENT_CAR_COOKIE } from "@/lib/current-car";
 import { saveReminderSettings } from "@/lib/email-settings";
 import { sendTestReminder } from "@/lib/email-test";
 import { isEmailVerified, resendVerificationEmail } from "@/lib/email-verification";
@@ -51,5 +53,8 @@ export async function deleteAccount(
   // The user is gone on the server, so just clear this browser's session.
   const supabase = await createClient();
   await supabase.auth.signOut({ scope: "local" }).catch(() => undefined);
+  // Its cars are gone too, so the next account on this browser starts clean.
+  (await cookies()).delete(CURRENT_CAR_COOKIE);
+  revalidatePath("/", "layout");
   redirect("/");
 }

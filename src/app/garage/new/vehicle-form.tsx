@@ -1,6 +1,13 @@
 "use client";
 
-import { startTransition, useActionState, useRef, useState, useTransition } from "react";
+import {
+  startTransition,
+  useActionState,
+  useEffect,
+  useRef,
+  useState,
+  useTransition,
+} from "react";
 import { ConfirmEmailNote } from "@/components/confirm-email-note";
 import { PhotoPicker } from "@/components/photo-picker";
 import { withResizedPhoto } from "@/lib/resize-image";
@@ -49,22 +56,32 @@ function Field({
 }
 
 // Used for both adding and editing; `initial` holds an existing car's values.
-// Editing leaves the photo to the car page's own controls.
-export function VehicleForm({
+// Editing leaves the photo to the car page's own controls. First-run setup
+// also adds a car with it, asking for the photo on a step of its own.
+export function VehicleForm<S extends FormState = FormState>({
   action,
   initial,
   submitLabel = "Add to garage",
   pendingLabel = "Adding…",
   canUpload = true,
+  withPhoto = true,
+  onResult,
 }: {
-  action: (prev: FormState, formData: FormData) => Promise<FormState>;
+  action: (prev: S | undefined, formData: FormData) => Promise<S | undefined>;
   initial?: Record<string, string>;
   submitLabel?: string;
   pendingLabel?: string;
   // False until the account's email is confirmed.
   canUpload?: boolean;
+  // False to leave out the photo picker when adding.
+  withPhoto?: boolean;
+  // For an action that answers instead of redirecting.
+  onResult?: (state: S) => void;
 }) {
-  const [state, formAction, pending] = useActionState(action, undefined);
+  const [state, formAction, pending] = useActionState<S | undefined, FormData>(action, undefined);
+  useEffect(() => {
+    if (state) onResult?.(state);
+  }, [state, onResult]);
   const [photoError, setPhotoError] = useState<string | null>(null);
   const v = state?.values ?? initial ?? {};
   const error = photoError ?? state?.error;
@@ -134,6 +151,7 @@ export function VehicleForm({
         className="space-y-5 rounded-2xl border border-graphite bg-panel p-5 sm:p-6"
       >
         {!initial &&
+          withPhoto &&
           (canUpload ? (
             <PhotoPicker />
           ) : (

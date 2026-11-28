@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { BackLink } from "@/components/back-link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
 import { requireUser } from "@/lib/auth";
 import { isEmailVerified } from "@/lib/email-verification";
@@ -32,7 +32,9 @@ async function EditMod({ params, searchParams }: Pick<Props, "params" | "searchP
   const user = await requireUser();
   const photosLocked = !(await isEmailVerified(user.id));
   const car = await getVehicle(user.id, id);
-  if (!car) notFound();
+  // A car that isn't this account's (deleted, or from another login) goes
+  // back to the garage rather than a dead end.
+  if (!car) redirect("/garage");
   const mod = await getMod(user.id, car.id, modId);
   if (!mod) notFound();
   const [modParts, modPhotos] = await Promise.all([

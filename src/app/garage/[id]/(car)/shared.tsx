@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Gauge } from "@/components/gauges";
 import type { ReminderStatus } from "@/lib/reminders";
 import { cookies } from "next/headers";
-import { notFound } from "next/navigation";
+import { redirect } from "next/navigation";
 import { ChevronDown, Copy, Pencil } from "lucide-react";
 import { PhotoStrip, type StripPhoto } from "@/components/photo-strip";
 import { requireUser } from "@/lib/auth";
@@ -116,12 +116,14 @@ export function Readout({
   );
 }
 
-// The signed-in user's car for this URL, or a 404.
+// The signed-in user's car for this URL; anything else goes back to the garage.
 export async function loadCar(params: Promise<{ id: string }>) {
   const { id } = await params;
   const user = await requireUser();
   const car = await getVehicle(user.id, id);
-  if (!car) notFound();
+  // A car that isn't this account's (deleted, or from another login) goes
+  // back to the garage rather than a dead end.
+  if (!car) redirect("/garage");
   return { user, car };
 }
 

@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import { Pencil } from "lucide-react";
 import { getVehicle, vehicleName } from "@/lib/vehicles";
 import { requireUser } from "@/lib/auth";
-import { notFound } from "next/navigation";
+import { redirect } from "next/navigation";
 import { CarSwitcher, CarSwitcherSkeleton } from "../car-switcher";
 import { MileageEditor } from "../reminder-controls";
 import { StatusBadge } from "@/components/status-badge";
@@ -39,7 +39,9 @@ async function CarHeader({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const user = await requireUser();
   const car = await getVehicle(user.id, id);
-  if (!car) notFound();
+  // A car that isn't this account's (deleted, or from another login) goes
+  // back to the garage rather than a dead end.
+  if (!car) redirect("/garage");
   const name = car.nickname ?? vehicleName(car);
   const [reminderRows, records, settings] = await Promise.all([
     listReminders(user.id, car.id),

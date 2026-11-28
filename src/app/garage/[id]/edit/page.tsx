@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { BackLink } from "@/components/back-link";
-import { notFound } from "next/navigation";
+import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { requireUser } from "@/lib/auth";
 import { getVehicle, vehicleName } from "@/lib/vehicles";
@@ -25,7 +25,9 @@ async function EditVehicle({ params }: Pick<Props, "params">) {
   const { id } = await params;
   const user = await requireUser();
   const car = await getVehicle(user.id, id);
-  if (!car) notFound();
+  // A car that isn't this account's (deleted, or from another login) goes
+  // back to the garage rather than a dead end.
+  if (!car) redirect("/garage");
 
   return (
     <>
