@@ -1,3 +1,4 @@
+import PhotosUI
 import SwiftUI
 
 struct CarRoute: Hashable {
@@ -25,6 +26,64 @@ final class CarDetailModel {
         self.carId = carId
     }
 
+    private(set) var changingPhoto = false
+    var problem: String?
+
+    func setHeroPhoto(_ item: PhotosPickerItem) async {
+        changingPhoto = true
+        defer { changingPhoto = false }
+        do {
+            let photo = try await PhotoPrep.load(item)
+            let _: Empty = try await APIClient.shared.upload("vehicles/\(carId)/photo", photo: photo)
+            await load()
+        } catch {
+            problem = error.localizedDescription
+        }
+    }
+
+    func removeHeroPhoto() async {
+        changingPhoto = true
+        defer { changingPhoto = false }
+        do {
+            let _: Empty = try await APIClient.shared.request("vehicles/\(carId)/photo", method: "DELETE")
+            await load()
+        } catch {
+            problem = error.localizedDescription
+        }
+    }
+
+    private(set) var exporting = false
+
+    /// Downloads the service history PDF into a temporary file for sharing.
+    func exportPDF(name: String) async -> URL? {
+        exporting = true
+        defer { exporting = false }
+        do {
+            let data = try await APIClient.shared.download("vehicles/\(carId)/service/pdf")
+            let safe = name.components(separatedBy: CharacterSet.alphanumerics.inverted)
+                .filter { !$0.isEmpty }.joined(separator: "-")
+            let url = FileManager.default.temporaryDirectory
+                .appending(path: "\(safe.isEmpty ? "car" : safe)-service-history.pdf")
+            try data.write(to: url, options: .atomic)
+            return url
+        } catch {
+            problem = "The PDF didn't download. Check your connection and try again."
+            return nil
+        }
+    }
+
+    func setFavorite(_ favorite: Bool) async {
+        struct Body: Encodable { let favorite: Bool }
+        do {
+            let _: Empty = try await APIClient.shared.request(
+                "vehicles/\(carId)/favorite",
+                method: "POST",
+                body: Body(favorite: favorite)
+            )
+            await load()
+        } catch {}
+    }
+
     func load() async {
         do {
             state = .loaded(try await APIClient.shared.request("vehicles/\(carId)"))
@@ -39,25 +98,48 @@ final class CarDetailModel {
 
 // Which form the car's sheet is showing.
 private enum CarSheet: Identifiable {
-    case logService(currentMileage: Int, reminder: CarReminder?)
-    case addMod(currentMileage: Int)
+    case logService(reminder: CarReminder?)
+    case editService(CarRecord)
+    case addMod
+    case editMod(CarMod)
+    case reminder(CarReminder?)
+    case mileage
+    case editCar
+    case build
+    case shareMod(CarMod)
+    case importHistory
 
     var id: String {
         switch self {
-        case .logService(_, let reminder): "service-\(reminder?.id ?? "new")"
+        case .logService(let reminder): "service-\(reminder?.id ?? "new")"
+        case .editService(let record): "record-\(record.id)"
         case .addMod: "mod"
+        case .editMod(let mod): "mod-\(mod.id)"
+        case .reminder(let reminder): "reminder-\(reminder?.id ?? "new")"
+        case .mileage: "mileage"
+        case .editCar: "car"
+        case .build: "build"
+        case .importHistory: "import"
+        case .shareMod(let mod): "share-\(mod.id)"
         }
     }
 }
 
 struct CarDetailView: View {
     let route: CarRoute
+    // The navigation path this screen was pushed on, so it can open posts.
+    @Binding var path: NavigationPath
     @State private var model: CarDetailModel
     @State private var sheet: CarSheet?
     @State private var savedCount = 0
+    @State private var pickingHero = false
+    @State private var heroItem: PhotosPickerItem?
+    @State private var sharedPDF: SharedFile?
+    @Environment(\.dismiss) private var dismiss
 
-    init(route: CarRoute) {
+    init(route: CarRoute, path: Binding<NavigationPath> = .constant(NavigationPath())) {
         self.route = route
+        _path = path
         _model = State(initialValue: CarDetailModel(carId: route.id))
     }
 
@@ -70,34 +152,144 @@ struct CarDetailView: View {
                     ToolbarItem(placement: .primaryAction) {
                         Menu("Add", systemImage: "plus") {
                             Button("Log service", systemImage: "wrench.and.screwdriver") {
-                                logService(for: car)
+                                sheet = .logService(reminder: nil)
                             }
-                            Button("Add mod", systemImage: "bolt") {
-                                sheet = .addMod(currentMileage: car.currentMileage)
+                            Button("Add mod", systemImage: "bolt") { sheet = .addMod }
+                            Button("Add reminder", systemImage: "bell") { sheet = .reminder(nil) }
+                            Button("Update mileage", systemImage: "gauge.with.dots.needle.67percent") {
+                                sheet = .mileage
                             }
                         }
+                    }
+                    ToolbarItem(placement: .primaryAction) {
+                        moreMenu(car)
                     }
                 }
             }
             .task { await model.load() }
             .refreshable { await model.load() }
             .sheet(item: $sheet) { sheet in
-                switch sheet {
-                case .logService(let currentMileage, let reminder):
-                    ServiceFormView(carId: route.id, currentMileage: currentMileage, reminder: reminder) {
-                        didSave()
-                    }
-                case .addMod(let currentMileage):
-                    ModFormView(carId: route.id, currentMileage: currentMileage) {
-                        didSave()
-                    }
+                if let car = model.car {
+                    form(for: sheet, car: car)
                 }
             }
             .sensoryFeedback(.success, trigger: savedCount)
+            .photosPicker(isPresented: $pickingHero, selection: $heroItem, matching: .images)
+            .sheet(item: $sharedPDF) { file in
+                ShareSheet(items: [file.url])
+                    .presentationDetents([.medium, .large])
+            }
+            .onChange(of: heroItem) { _, item in
+                guard let item else { return }
+                heroItem = nil
+                Task { await model.setHeroPhoto(item) }
+            }
+            .alert("Photo not changed", isPresented: Binding(
+                get: { model.problem != nil },
+                set: { if !$0 { model.problem = nil } }
+            )) {
+                Button("OK", role: .cancel) {}
+            } message: {
+                Text(model.problem ?? "")
+            }
     }
 
-    private func logService(for car: CarDetail, reminder: CarReminder? = nil) {
-        sheet = .logService(currentMileage: car.currentMileage, reminder: reminder)
+    private func moreMenu(_ car: CarDetail) -> some View {
+        Menu("More", systemImage: "ellipsis") {
+            Section {
+                Button(car.favorite ? "Unfavorite" : "Favorite", systemImage: car.favorite ? "star.slash" : "star") {
+                    Task { await model.setFavorite(!car.favorite) }
+                }
+                Button("Edit car", systemImage: "pencil") { sheet = .editCar }
+            }
+            Section("Car photo") {
+                if car.canUpload {
+                    Button(car.photoUrl == nil ? "Add car photo" : "Change car photo", systemImage: "photo") {
+                        pickingHero = true
+                    }
+                }
+                if car.photoUrl != nil {
+                    Button("Remove car photo", systemImage: "photo.badge.minus", role: .destructive) {
+                        Task { await model.removeHeroPhoto() }
+                    }
+                }
+            }
+            Section("Service history") {
+                Button("Import history", systemImage: "square.and.arrow.down") { sheet = .importHistory }
+                Button("Export PDF", systemImage: "doc.richtext") {
+                    Task {
+                        if let url = await model.exportPDF(name: car.nickname ?? car.name) {
+                            sharedPDF = SharedFile(url: url)
+                        }
+                    }
+                }
+                .disabled(model.exporting)
+            }
+            Section("Community") {
+                if let buildPostId = car.buildPostId {
+                    Button("View public build", systemImage: "person.3") {
+                        path.append(PostRoute.post(buildPostId))
+                    }
+                    Button("Edit public build", systemImage: "square.and.pencil") { sheet = .build }
+                } else {
+                    Button("Post your build", systemImage: "square.and.arrow.up") { sheet = .build }
+                }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func form(for sheet: CarSheet, car: CarDetail) -> some View {
+        let miles = car.currentMileage
+        switch sheet {
+        case .logService(let reminder):
+            ServiceFormView(
+                carId: car.id, currentMileage: miles, reminder: reminder,
+                canUpload: car.canUpload, onSaved: didSave
+            )
+        case .editService(let record):
+            ServiceFormView(
+                carId: car.id, currentMileage: miles, record: record,
+                photos: car.photos.filter { $0.recordId == record.id },
+                canUpload: car.canUpload, onSaved: didSave
+            )
+        case .addMod:
+            ModFormView(carId: car.id, currentMileage: miles, canUpload: car.canUpload, onSaved: didSave)
+        case .editMod(let mod):
+            ModFormView(
+                carId: car.id, currentMileage: miles, mod: mod,
+                photos: car.photos.filter { $0.modId == mod.id },
+                canUpload: car.canUpload, onSaved: didSave
+            )
+        case .reminder(let reminder):
+            ReminderFormView(
+                carId: car.id,
+                reminder: reminder,
+                intervals: car.reminderIntervals ?? [:],
+                onSaved: didSave
+            )
+        case .mileage:
+            MileageFormView(carId: car.id, currentMileage: miles, onSaved: didSave)
+        case .importHistory:
+            HistoryImportView(car: car, onSaved: didSave)
+        case .build:
+            BuildPostView(vehicleId: car.id) { postId in
+                didSave()
+                path.append(PostRoute.post(postId))
+            }
+        case .shareMod(let mod):
+            PostComposerView(vehicleId: car.id, modId: mod.id) { postId in
+                path.append(PostRoute.post(postId))
+            }
+        case .editCar:
+            CarFormView(car: car) { id in
+                if id == nil {
+                    dismiss()
+                } else {
+                    didSave()
+                }
+            }
+        }
     }
 
     private func didSave() {
@@ -120,22 +312,23 @@ struct CarDetailView: View {
             }
         case .loaded(let car):
             List {
-                CarHeader(car: car)
+                CarHeader(car: car, changingPhoto: model.changingPhoto) { sheet = .mileage }
                 if let timeline = car.timeline, timeline.line.count > 1 {
                     Section("Mileage") {
                         MileageChart(timeline: timeline)
                     }
                 }
-                RemindersSection(reminders: car.reminders) { reminder in
-                    logService(for: car, reminder: reminder)
+                RemindersSection(
+                    reminders: car.reminders,
+                    onLog: { sheet = .logService(reminder: $0) },
+                    onEdit: { sheet = .reminder($0) },
+                    onAdd: { sheet = .reminder(nil) }
+                )
+                BuildSection(mods: car.mods, onShare: { sheet = .shareMod($0) }) { sheet = .editMod($0) }
+                ServiceLogSection(records: car.records, photos: car.photos, carId: car.id) {
+                    sheet = .editService($0)
                 }
-                BuildSection(mods: car.mods)
-                ServiceLogSection(records: car.records)
-                if !car.photos.isEmpty {
-                    Section("Photos") {
-                        PhotoGrid(photos: car.photos)
-                    }
-                }
+                PhotosSection(car: car) { Task { await model.load() } }
             }
         }
     }
@@ -143,6 +336,8 @@ struct CarDetailView: View {
 
 private struct CarHeader: View {
     let car: CarDetail
+    let changingPhoto: Bool
+    let onUpdateMileage: () -> Void
 
     var body: some View {
         Section {
@@ -155,8 +350,13 @@ private struct CarHeader: View {
                         } placeholder: {
                             Rectangle().fill(.quaternary)
                         }
+                        // A filled photo spills past its frame; keep it from catching taps below.
+                        .allowsHitTesting(false)
                     }
                     .clipped()
+                    .overlay {
+                        if changingPhoto { ProgressView().controlSize(.large) }
+                    }
                     .listRowInsets(EdgeInsets())
             }
             VStack(alignment: .leading, spacing: 4) {
@@ -175,6 +375,7 @@ private struct CarHeader: View {
                 }
             }
             .padding(.vertical, 4)
+            Button("Update mileage", systemImage: "gauge.with.dots.needle.67percent", action: onUpdateMileage)
         }
     }
 

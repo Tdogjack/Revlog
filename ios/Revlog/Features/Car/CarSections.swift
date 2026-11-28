@@ -16,6 +16,8 @@ struct EmptyRow: View {
 struct RemindersSection: View {
     let reminders: [CarReminder]
     let onLog: (CarReminder) -> Void
+    let onEdit: (CarReminder) -> Void
+    let onAdd: () -> Void
 
     var body: some View {
         Section("Reminders") {
@@ -26,16 +28,21 @@ struct RemindersSection: View {
                 )
             } else {
                 ForEach(reminders) { reminder in
-                    ReminderRow(reminder: reminder)
-                        .swipeActions(edge: .leading) {
-                            Button("Log it", systemImage: "checkmark") { onLog(reminder) }
-                                .tint(.green)
-                        }
-                        .contextMenu {
-                            Button("Log this service", systemImage: "checkmark.circle") { onLog(reminder) }
-                        }
+                    Button { onEdit(reminder) } label: {
+                        ReminderRow(reminder: reminder)
+                    }
+                    .foregroundStyle(.primary)
+                    .swipeActions(edge: .leading) {
+                        Button("Log it", systemImage: "checkmark") { onLog(reminder) }
+                            .tint(.green)
+                    }
+                    .contextMenu {
+                        Button("Log this service", systemImage: "checkmark.circle") { onLog(reminder) }
+                        Button("Edit reminder", systemImage: "pencil") { onEdit(reminder) }
+                    }
                 }
             }
+            Button("Add reminder", systemImage: "plus", action: onAdd)
         }
     }
 }
@@ -70,6 +77,8 @@ private struct ReminderRow: View {
 
 struct BuildSection: View {
     let mods: [CarMod]
+    var onShare: (CarMod) -> Void = { _ in }
+    let onEdit: (CarMod) -> Void
 
     private var installed: [CarMod] { mods.filter { $0.status == .installed } }
     private var planned: [CarMod] { mods.filter { $0.status == .planned } }
@@ -89,7 +98,14 @@ struct BuildSection: View {
                 }
                 .padding(.vertical, 4)
                 ForEach(mods) { mod in
-                    ModRow(mod: mod)
+                    Button { onEdit(mod) } label: {
+                        ModRow(mod: mod)
+                    }
+                    .foregroundStyle(.primary)
+                    .contextMenu {
+                        Button("Edit mod", systemImage: "pencil") { onEdit(mod) }
+                        Button("Share to community", systemImage: "square.and.arrow.up") { onShare(mod) }
+                    }
                 }
             }
         }
@@ -142,6 +158,9 @@ private struct ModRow: View {
 
 struct ServiceLogSection: View {
     let records: [CarRecord]
+    var photos: [CarPhoto] = []
+    var carId = ""
+    let onEdit: (CarRecord) -> Void
 
     var body: some View {
         Section {
@@ -152,7 +171,15 @@ struct ServiceLogSection: View {
                 )
             } else {
                 ForEach(records) { record in
-                    RecordRow(record: record)
+                    RecordRow(record: record, photos: photos.filter { $0.recordId == record.id }, carId: carId) {
+                        onEdit(record)
+                    }
+                        .swipeActions {
+                            Button("Edit", systemImage: "pencil") { onEdit(record) }
+                        }
+                        .contextMenu {
+                            Button("Edit service", systemImage: "pencil") { onEdit(record) }
+                        }
                 }
             }
         } header: {
@@ -173,9 +200,12 @@ struct ServiceLogSection: View {
 
 private struct RecordRow: View {
     let record: CarRecord
+    let photos: [CarPhoto]
+    let carId: String
+    let onEdit: () -> Void
 
     private var hasDetails: Bool {
-        record.shop != nil || record.notes != nil || !record.parts.isEmpty
+        record.shop != nil || record.notes != nil || !record.parts.isEmpty || !photos.isEmpty
     }
 
     var body: some View {
@@ -186,7 +216,8 @@ private struct RecordRow: View {
                 summary
             }
         } else {
-            summary
+            Button(action: onEdit) { summary }
+                .foregroundStyle(.primary)
         }
     }
 
@@ -226,6 +257,10 @@ private struct RecordRow: View {
                 }
             }
         }
+        if !photos.isEmpty {
+            PhotoGrid(photos: photos, carId: carId)
+        }
+        Button("Edit service", systemImage: "pencil", action: onEdit)
     }
 
     private var subtitle: String {

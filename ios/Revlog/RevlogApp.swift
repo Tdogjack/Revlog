@@ -27,6 +27,8 @@ struct RootView: View {
 }
 
 struct MainTabView: View {
+    @Environment(Session.self) private var session
+
     var body: some View {
         TabView {
             Tab("Garage", systemImage: "car.2") {
@@ -39,5 +41,7 @@ struct MainTabView: View {
                 AccountView()
             }
         }
+        // Screens check things like a confirmed email, so load the profile up front.
+        .task { await session.loadMe() }
     }
 }

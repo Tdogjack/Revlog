@@ -28,6 +28,13 @@ enum Format {
         return String(format: "%04d-%02d-%02d", parts.year ?? 0, parts.month ?? 0, parts.day ?? 0)
     }
 
+    // A "YYYY-MM-DD" date as midnight on the phone, for a DatePicker to edit.
+    static func localDate(_ iso: String, calendar: Calendar = .current) -> Date? {
+        let parts = iso.split(separator: "-").compactMap { Int($0) }
+        guard parts.count == 3 else { return nil }
+        return calendar.date(from: DateComponents(year: parts[0], month: parts[1], day: parts[2]))
+    }
+
     static func miles(_ value: Int) -> String {
         "\(value.formatted()) mi"
     }
