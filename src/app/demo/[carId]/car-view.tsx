@@ -193,17 +193,17 @@ function CarChips({ current }: { current: string }) {
     "lift flex min-h-11 shrink-0 snap-start items-center gap-2.5 rounded-xl border py-1.5 pr-4 pl-1.5";
   return (
     <nav aria-label="Demo cars" className="-mx-4 sm:-mx-6">
-      <ul className="flex snap-x gap-2 overflow-x-auto px-4 [scrollbar-width:none] sm:gap-3 sm:px-6">
+      <ul className="flex snap-x scroll-px-4 gap-2 overflow-x-auto px-4 [scrollbar-width:none] sm:scroll-px-6 sm:gap-3 sm:px-6">
         {demo.cars.map((c) => {
           const on = c.id === current;
           return (
-            <li key={c.id} className="flex">
+            <li key={c.id} className="flex shrink-0">
               <Link
                 href={`/demo/${c.id}`}
                 aria-current={on ? "page" : undefined}
                 className={`${chip} ${on ? "border-redline bg-panel" : "border-graphite bg-panel/60 hover:border-steel"}`}
               >
-                <VehiclePhoto src={c.photo.src} alt="" className="h-8 w-11 rounded-lg" />
+                <VehiclePhoto src={c.photo.src} alt="" className="h-8 w-11 shrink-0 rounded-lg" />
                 <span
                   className={`max-w-40 truncate text-sm font-semibold ${on ? "text-chalk" : "text-steel"}`}
                   title={demoCarName(c)}
@@ -214,7 +214,7 @@ function CarChips({ current }: { current: string }) {
             </li>
           );
         })}
-        <li className="flex">
+        <li className="flex shrink-0">
           <AccountOnly
             align="left"
             className={`${chip} border-dashed border-graphite pl-3 text-steel hover:border-steel hover:text-chalk`}
