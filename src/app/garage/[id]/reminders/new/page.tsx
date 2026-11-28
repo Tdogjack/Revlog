@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { BackLink } from "@/components/back-link";
-import { notFound } from "next/navigation";
+import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { requireUser } from "@/lib/auth";
 import { suggestedIntervals } from "@/lib/service-plan";
@@ -28,7 +28,9 @@ async function NewReminder({ params }: Pick<PageProps<"/garage/[id]/reminders/ne
     getVehicle(user.id, id),
     listServiceTypes(user.id),
   ]);
-  if (!car) notFound();
+  // A car that isn't this account's (deleted, or from another login) goes
+  // back to the garage rather than a dead end.
+  if (!car) redirect("/garage");
 
   return (
     <>
