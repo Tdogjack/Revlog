@@ -1,0 +1,42 @@
+import Foundation
+
+enum Format {
+    // The API sends calendar dates as "YYYY-MM-DD" with no time zone.
+    // Parsed and shown in GMT, so the day never shifts with the phone's time zone.
+    static func calendarDate(_ iso: String) -> Date? {
+        try? Date(iso, strategy: .iso8601.year().month().day())
+    }
+
+    static func day(_ iso: String) -> String {
+        guard let date = calendarDate(iso) else { return iso }
+        return date.formatted(gmt(.dateTime.month(.abbreviated).day().year()))
+    }
+
+    static func monthYear(_ iso: String) -> String? {
+        calendarDate(iso)?.formatted(gmt(.dateTime.month(.abbreviated).year()))
+    }
+
+    private static func gmt(_ style: Date.FormatStyle) -> Date.FormatStyle {
+        var style = style
+        style.timeZone = .gmt
+        return style
+    }
+
+    static func miles(_ value: Int) -> String {
+        "\(value.formatted()) mi"
+    }
+
+    // Money arrives as a decimal string, like "49.99".
+    static func money(_ amount: String) -> String {
+        guard let value = Decimal(string: amount) else { return amount }
+        return value.formatted(.currency(code: "USD"))
+    }
+
+    static func dollars(_ value: Decimal) -> String {
+        value.formatted(.currency(code: "USD").precision(.fractionLength(0)))
+    }
+
+    static func sum(_ amounts: [String?]) -> Decimal {
+        amounts.compactMap { $0.flatMap { Decimal(string: $0) } }.reduce(0, +)
+    }
+}
