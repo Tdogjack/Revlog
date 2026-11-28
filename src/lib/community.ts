@@ -551,9 +551,7 @@ export async function updatePost(
     const supabase = await createClient();
     await supabase.storage.from(BUCKET).remove(withThumbs(dropped.map((p) => p.storagePath)));
   }
-  for (const [position, photo] of kept.entries()) {
-    await db.update(postPhotos).set({ position }).where(eq(postPhotos.id, photo.id));
-  }
+  await setPhotoPositions(kept.map((p) => p.id));
   const added = await copyToPost(userId, postId, chosen, kept.length);
   return { added };
 }
@@ -577,10 +575,21 @@ export async function reorderPostPhotos(userId: string, postId: string, order: s
     ...order.filter((id, i) => ids.includes(id) && order.indexOf(id) === i),
     ...ids.filter((id) => !order.includes(id)),
   ];
-  for (const [position, id] of ordered.entries()) {
-    await db.update(postPhotos).set({ position }).where(eq(postPhotos.id, id));
-  }
+  await setPhotoPositions(ordered);
   return null;
+}
+
+// Numbers the photos in the given order with one query, not one per photo.
+async function setPhotoPositions(ids: string[]) {
+  if (!ids.length) return;
+  const cases = sql.join(
+    ids.map((id, position) => sql`when ${id}::uuid then ${position}::int`),
+    sql` `,
+  );
+  await db
+    .update(postPhotos)
+    .set({ position: sql`case ${postPhotos.id} ${cases} end` })
+    .where(inArray(postPhotos.id, ids));
 }
 
 // A photo uploaded just for a post (not saved to the garage). Returns its id

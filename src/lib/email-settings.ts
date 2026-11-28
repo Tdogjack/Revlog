@@ -1,18 +1,19 @@
 import "server-only";
 import { createHmac, timingSafeEqual } from "node:crypto";
+import { cache } from "react";
 import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { emailSettings } from "@/db/schema";
 import { isUuid } from "@/lib/vehicles";
 
-export async function getEmailSettings(userId: string) {
+export const getEmailSettings = cache(async function getEmailSettings(userId: string) {
   const [row] = await db.select().from(emailSettings).where(eq(emailSettings.userId, userId));
   return {
     reminderEmails: row?.reminderEmails ?? true,
     reminderPercent: row?.reminderPercent ?? null,
     pushReminders: row?.pushReminders ?? true,
   };
-}
+});
 
 export async function setReminderPercent(userId: string, percent: number | null) {
   await db

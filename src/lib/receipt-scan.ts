@@ -109,7 +109,7 @@ export async function readImage<T extends z.ZodType>(
 
   const data = Buffer.from(await photo.arrayBuffer()).toString("base64");
   try {
-    const response = await new Anthropic().messages.parse({
+    const response = await new Anthropic({ timeout: 60_000, maxRetries: 1 }).messages.parse({
       model: MODEL,
       max_tokens: 4000,
       output_config: { effort: "low", format: zodOutputFormat(schema) },
