@@ -100,15 +100,7 @@ struct ServiceFormView: View {
     }
 
     private var partsSection: some View {
-        Section("Parts") {
-            ForEach($model.parts) { $part in
-                PartEditor(part: $part)
-            }
-            .onDelete { model.parts.remove(atOffsets: $0) }
-            Button("Add part", systemImage: "plus") {
-                withAnimation { model.parts.append(PartDraft()) }
-            }
-        }
+        PartsSection(title: "Parts", parts: $model.parts)
     }
 
     @ToolbarContentBuilder
@@ -145,32 +137,5 @@ struct ServiceFormView: View {
                 .disabled(!model.canSave)
             }
         }
-    }
-}
-
-private struct PartEditor: View {
-    @Binding var part: PartDraft
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            TextField("Part name, like Oil filter", text: $part.name)
-            HStack {
-                TextField("Qty", text: $part.quantity)
-                    .keyboardType(.numberPad)
-                    .frame(width: 48)
-                Divider()
-                TextField("Price each", text: $part.price)
-                    .keyboardType(.decimalPad)
-            }
-            TextField("Store link (optional)", text: $part.url)
-                .keyboardType(.URL)
-                .textContentType(.URL)
-                .textInputAutocapitalization(.never)
-                .autocorrectionDisabled()
-            if !part.url.isEmpty {
-                Toggle("Track price", isOn: $part.trackPrice)
-            }
-        }
-        .padding(.vertical, 4)
     }
 }

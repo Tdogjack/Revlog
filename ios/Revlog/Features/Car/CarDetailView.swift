@@ -37,17 +37,23 @@ final class CarDetailModel {
     }
 }
 
-// What the log-service sheet opens with.
-private struct ServiceDraft: Identifiable {
-    let id = UUID()
-    let currentMileage: Int
-    var reminder: CarReminder?
+// Which form the car's sheet is showing.
+private enum CarSheet: Identifiable {
+    case logService(currentMileage: Int, reminder: CarReminder?)
+    case addMod(currentMileage: Int)
+
+    var id: String {
+        switch self {
+        case .logService(_, let reminder): "service-\(reminder?.id ?? "new")"
+        case .addMod: "mod"
+        }
+    }
 }
 
 struct CarDetailView: View {
     let route: CarRoute
     @State private var model: CarDetailModel
-    @State private var serviceDraft: ServiceDraft?
+    @State private var sheet: CarSheet?
     @State private var savedCount = 0
 
     init(route: CarRoute) {
@@ -62,29 +68,41 @@ struct CarDetailView: View {
             .toolbar {
                 if let car = model.car {
                     ToolbarItem(placement: .primaryAction) {
-                        Button("Log service", systemImage: "wrench.and.screwdriver") {
-                            logService(for: car)
+                        Menu("Add", systemImage: "plus") {
+                            Button("Log service", systemImage: "wrench.and.screwdriver") {
+                                logService(for: car)
+                            }
+                            Button("Add mod", systemImage: "bolt") {
+                                sheet = .addMod(currentMileage: car.currentMileage)
+                            }
                         }
                     }
                 }
             }
             .task { await model.load() }
             .refreshable { await model.load() }
-            .sheet(item: $serviceDraft) { draft in
-                ServiceFormView(
-                    carId: route.id,
-                    currentMileage: draft.currentMileage,
-                    reminder: draft.reminder
-                ) {
-                    savedCount += 1
-                    Task { await model.load() }
+            .sheet(item: $sheet) { sheet in
+                switch sheet {
+                case .logService(let currentMileage, let reminder):
+                    ServiceFormView(carId: route.id, currentMileage: currentMileage, reminder: reminder) {
+                        didSave()
+                    }
+                case .addMod(let currentMileage):
+                    ModFormView(carId: route.id, currentMileage: currentMileage) {
+                        didSave()
+                    }
                 }
             }
             .sensoryFeedback(.success, trigger: savedCount)
     }
 
     private func logService(for car: CarDetail, reminder: CarReminder? = nil) {
-        serviceDraft = ServiceDraft(currentMileage: car.currentMileage, reminder: reminder)
+        sheet = .logService(currentMileage: car.currentMileage, reminder: reminder)
+    }
+
+    private func didSave() {
+        savedCount += 1
+        Task { await model.load() }
     }
 
     @ViewBuilder
