@@ -22,6 +22,12 @@ enum Format {
         return style
     }
 
+    // The day as the person sees it on their phone, for sending as "YYYY-MM-DD".
+    static func isoDay(_ date: Date, calendar: Calendar = .current) -> String {
+        let parts = calendar.dateComponents([.year, .month, .day], from: date)
+        return String(format: "%04d-%02d-%02d", parts.year ?? 0, parts.month ?? 0, parts.day ?? 0)
+    }
+
     static func miles(_ value: Int) -> String {
         "\(value.formatted()) mi"
     }
