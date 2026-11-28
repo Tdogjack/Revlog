@@ -1,0 +1,172 @@
+import Foundation
+
+// What /api/v1 sends back. Keep in step with src/lib/api-types.ts.
+
+nonisolated struct Tokens: Codable, Sendable {
+    let accessToken: String
+    let refreshToken: String
+    let expiresAt: Double?
+
+    var expiringSoon: Bool {
+        guard let expiresAt else { return false }
+        return expiresAt - 60 < Date().timeIntervalSince1970
+    }
+}
+
+nonisolated enum ReminderStatus: String, Codable, Sendable {
+    case ok
+    case dueSoon = "due_soon"
+    case overdue
+    case unknown
+}
+
+nonisolated struct Me: Codable, Sendable {
+    let id: String
+    let email: String?
+    let username: String?
+    let emailVerified: Bool
+    let aiConsent: Bool
+    let moderator: Bool
+}
+
+nonisolated struct GarageCar: Codable, Identifiable, Sendable {
+    let id: String
+    let name: String
+    let nickname: String?
+    let currentMileage: Int
+    let favorite: Bool
+    let photoUrl: URL?
+    let photoThumbUrl: URL?
+    let urgency: Urgency?
+    let nextReminder: NextReminder?
+
+    nonisolated struct Urgency: Codable, Sendable {
+        let status: ReminderStatus
+        let count: Int
+    }
+
+    nonisolated struct NextReminder: Codable, Sendable {
+        let task: String
+        let status: ReminderStatus
+        let due: String
+    }
+}
+
+nonisolated struct CarDetail: Codable, Identifiable, Sendable {
+    let id: String
+    let name: String
+    let year: Int
+    let make: String
+    let model: String
+    let trim: String?
+    let nickname: String?
+    let vin: String?
+    let builtOn: String?
+    let currentMileage: Int
+    let favorite: Bool
+    let photoUrl: URL?
+    let reminders: [CarReminder]
+    let records: [CarRecord]
+    let mods: [CarMod]
+    let buildPostId: String?
+    let timeline: CarTimeline?
+    let photos: [CarPhoto]
+    let photoLimit: Int
+    let canUpload: Bool
+}
+
+nonisolated struct CarReminder: Codable, Identifiable, Sendable {
+    let id: String
+    let task: String
+    let serviceCategory: String?
+    let intervalMiles: Int?
+    let intervalMonths: Int?
+    let status: ReminderStatus
+    let due: String
+    let lastDoneOn: String?
+    let lastDoneMileage: Int?
+}
+
+nonisolated struct CarRecord: Codable, Identifiable, Sendable {
+    let id: String
+    let category: String
+    let categoryLabel: String
+    let title: String
+    let servicedOn: String
+    let mileage: Int?
+    let cost: String?
+    let shop: String?
+    let notes: String?
+    let partCount: Int
+    let parts: [CarPart]
+}
+
+nonisolated struct CarPart: Codable, Identifiable, Sendable {
+    let id: String
+    let name: String
+    let url: URL?
+    let quantity: Int
+    let price: String?
+    let trackPrice: Bool
+    let firstPrice: Double?
+    let lowestPrice: Double?
+    let lastCheckedAt: String?
+    let priceError: String?
+}
+
+nonisolated enum ModStatus: String, Codable, Sendable {
+    case planned
+    case installed
+    case removed
+}
+
+nonisolated struct CarMod: Codable, Identifiable, Sendable {
+    let id: String
+    let part: String
+    let brand: String?
+    let category: String?
+    let categoryLabel: String
+    let status: ModStatus
+    let cost: String?
+    let installedOn: String?
+    let installedMileage: Int?
+    let notes: String?
+    let parts: [CarPart]
+}
+
+nonisolated struct CarPhoto: Codable, Identifiable, Sendable {
+    let id: String
+    let url: URL
+    let thumbUrl: URL?
+    let recordId: String?
+    let modId: String?
+}
+
+nonisolated struct CarTimeline: Codable, Sendable {
+    let line: [TimelinePoint]
+    let events: [TimelineEntry]
+    let start: Double
+    let end: Double
+    let projection: [TimelinePoint]?
+}
+
+// t is milliseconds since 1970, as JavaScript sends it.
+nonisolated struct TimelinePoint: Codable, Sendable {
+    let t: Double
+    let miles: Double
+
+    var date: Date { Date(timeIntervalSince1970: t / 1000) }
+}
+
+nonisolated struct TimelineEntry: Codable, Identifiable, Sendable {
+    let key: String
+    let kind: String
+    let label: String
+    let t: Double
+    let miles: Double
+    let estimated: Bool
+    let overdue: Bool?
+
+    var id: String { key }
+    var date: Date { Date(timeIntervalSince1970: t / 1000) }
+}
