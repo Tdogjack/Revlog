@@ -194,6 +194,21 @@ struct CarDetailView: View {
             }
     }
 
+    // Opens what a mileage graph entry is about.
+    private func open(_ entry: TimelineEntry, car: CarDetail) {
+        guard let target = entry.target else { return }
+        switch target.kind {
+        case "service":
+            if let record = car.records.first(where: { $0.id == target.id }) { sheet = .editService(record) }
+        case "mods":
+            if let mod = car.mods.first(where: { $0.id == target.id }) { sheet = .editMod(mod) }
+        case "reminders":
+            if let reminder = car.reminders.first(where: { $0.id == target.id }) { sheet = .reminder(reminder) }
+        default:
+            break
+        }
+    }
+
     private func moreMenu(_ car: CarDetail) -> some View {
         Menu("More", systemImage: "ellipsis") {
             Section {
@@ -314,9 +329,7 @@ struct CarDetailView: View {
             List {
                 CarHeader(car: car, changingPhoto: model.changingPhoto) { sheet = .mileage }
                 if let timeline = car.timeline, timeline.line.count > 1 {
-                    Section("Mileage") {
-                        MileageChart(timeline: timeline)
-                    }
+                    MileageSection(timeline: timeline) { open($0, car: car) }
                 }
                 RemindersSection(
                     reminders: car.reminders,

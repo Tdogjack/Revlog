@@ -16,6 +16,11 @@ enum Format {
         calendarDate(iso)?.formatted(gmt(.dateTime.month(.abbreviated).year()))
     }
 
+    // Timeline times are midnight UTC, so they're shown in GMT like calendar dates.
+    static func day(_ date: Date) -> String {
+        date.formatted(gmt(.dateTime.month(.abbreviated).day().year()))
+    }
+
     private static func gmt(_ style: Date.FormatStyle) -> Date.FormatStyle {
         var style = style
         style.timeZone = .gmt

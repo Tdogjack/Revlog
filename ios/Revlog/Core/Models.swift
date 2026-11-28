@@ -173,8 +173,16 @@ nonisolated struct TimelineEntry: Codable, Identifiable, Sendable {
     let miles: Double
     let estimated: Bool
     let overdue: Bool?
+    // A website path to what the entry is about, like "/car/<id>/service/<recordId>".
+    let href: String?
 
     var id: String { key }
+
+    // What the entry opens: ("service" | "mods" | "reminders", item id).
+    var target: (kind: String, id: String)? {
+        guard let parts = href?.split(separator: "/"), parts.count >= 4 else { return nil }
+        return (String(parts[parts.count - 2]), String(parts[parts.count - 1]))
+    }
     var date: Date { Date(timeIntervalSince1970: t / 1000) }
 }
 
