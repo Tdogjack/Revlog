@@ -7,10 +7,11 @@ struct AccountView: View {
     @State private var deleteConfirmation = ""
     @State private var deleteError: String?
     @State private var aiError: String?
+    @AppStorage(Appearance.storageKey) private var appearance = Appearance.system
 
     var body: some View {
         NavigationStack {
-            List {
+            ThemedList {
                 if let me = session.me {
                     profile(me)
                     if !me.emailVerified {
@@ -68,6 +69,7 @@ struct AccountView: View {
                 }
             }
             .navigationTitle("Account")
+            .themedScreen()
             .task { await session.loadMe() }
             .refreshable { await session.loadMe() }
             .alert(notice?.title ?? "", isPresented: Binding(get: { notice != nil }, set: { if !$0 { notice = nil } })) {
@@ -117,6 +119,11 @@ struct AccountView: View {
                 ChangePasswordView()
             } label: {
                 Label("Change password", systemImage: "key")
+            }
+            Picker(selection: $appearance) {
+                ForEach(Appearance.allCases) { Text($0.label).tag($0) }
+            } label: {
+                Label("Appearance", systemImage: "circle.lefthalf.filled")
             }
             Toggle(isOn: Binding(get: { me.aiConsent }, set: { allowed in
                 Task {

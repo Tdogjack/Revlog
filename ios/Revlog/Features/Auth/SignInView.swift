@@ -21,7 +21,7 @@ struct SignInView: View {
 
     var body: some View {
         NavigationStack {
-            Form {
+            ThemedForm {
                 Section {
                     VStack(spacing: 6) {
                         Image("Logo")
@@ -100,6 +100,7 @@ struct SignInView: View {
                 }
             }
             .navigationTitle("Revlog")
+            .themedScreen()
         }
     }
 

@@ -26,7 +26,7 @@ struct MileageFormView: View {
 
     var body: some View {
         NavigationStack {
-            Form {
+            ThemedForm {
                 Section {
                     HStack(alignment: .firstTextBaseline) {
                         TextField("Odometer", text: $miles)
@@ -55,6 +55,7 @@ struct MileageFormView: View {
                 }
             }
             .navigationTitle("Update mileage")
+            .themedScreen()
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {

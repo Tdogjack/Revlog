@@ -12,6 +12,7 @@ struct ProfileView: View {
     var body: some View {
         content
             .navigationTitle("@\(username)")
+            .themedScreen()
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 if let profile, !profile.isOwn {
@@ -28,7 +29,7 @@ struct ProfileView: View {
     @ViewBuilder
     private var content: some View {
         if let profile {
-            List {
+            ThemedList {
                 Section {
                     HStack(spacing: 14) {
                         Avatar(name: profile.username, size: 56)

@@ -12,8 +12,8 @@ nonisolated extension ReminderStatus {
     var color: Color {
         switch self {
         case .ok: .green
-        case .dueSoon: .orange
-        case .overdue: .red
+        case .dueSoon: .due
+        case .overdue: .overdue
         case .unknown: .secondary
         }
     }

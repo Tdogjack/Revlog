@@ -8,7 +8,7 @@ struct UsernameView: View {
     @State private var errorMessage: String?
 
     var body: some View {
-        Form {
+        ThemedForm {
             Section {
                 TextField("Username", text: $username)
                     .textInputAutocapitalization(.never)
@@ -25,6 +25,7 @@ struct UsernameView: View {
             }
         }
         .navigationTitle("Choose username")
+        .themedScreen()
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .confirmationAction) {

@@ -32,7 +32,7 @@ struct ServiceFormView: View {
 
     var body: some View {
         NavigationStack {
-            Form {
+            ThemedForm {
                 if !model.isEditing {
                     ScanBox<ScannedReceipt>(
                         path: "scans/receipt",
@@ -92,6 +92,7 @@ struct ServiceFormView: View {
                 }
             }
             .navigationTitle(model.isEditing ? "Edit service" : "Log service")
+            .themedScreen()
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { toolbar }
             .task { await model.loadTypes() }

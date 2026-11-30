@@ -53,7 +53,7 @@ struct PostCard: View {
             }
             HStack(spacing: 16) {
                 Label("\(post.likeCount)", systemImage: post.liked ? "heart.fill" : "heart")
-                    .foregroundStyle(post.liked ? Color.red : Color.secondary)
+                    .foregroundStyle(post.liked ? Color.accentColor : Color.secondary)
                 Label("\(post.commentCount)", systemImage: "bubble.right")
                     .foregroundStyle(.secondary)
             }
