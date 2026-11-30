@@ -32,19 +32,6 @@ extension Color {
     static let page = Color(light: .systemGroupedBackground, dark: 0x1C1C1E)
     // A list row or card sitting on the page.
     static let panel = Color(light: .secondarySystemGroupedBackground, dark: 0x252527)
-    // Amber is the accent in the dark, so "due" moves to rust orange like the site.
-    static let due = Color(light: .systemOrange, dark: 0xFF9A5C)
-    static let overdue = Color(light: .systemRed, dark: 0xFF7377)
-
-    private init(light: UIColor, dark: UInt32) {
-        let darkColor = UIColor(
-            red: CGFloat((dark >> 16) & 0xFF) / 255,
-            green: CGFloat((dark >> 8) & 0xFF) / 255,
-            blue: CGFloat(dark & 0xFF) / 255,
-            alpha: 1
-        )
-        self.init(uiColor: UIColor { $0.userInterfaceStyle == .dark ? darkColor : light })
-    }
 }
 
 // A row background set on the List itself never reaches the rows, so these

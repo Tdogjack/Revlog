@@ -159,7 +159,8 @@ struct CarDetailView: View {
 
     var body: some View {
         content
-            .navigationTitle(route.title)
+            // A widget or notification can open the car before the garage has its name.
+            .navigationTitle(model.car.map { $0.nickname ?? $0.name } ?? route.title)
             .themedScreen()
             .navigationBarTitleDisplayMode(.inline)
             // The car's own sections take the bottom, so the app's tabs step aside.
