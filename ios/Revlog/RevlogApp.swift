@@ -2,6 +2,7 @@ import SwiftUI
 
 @main
 struct RevlogApp: App {
+    @UIApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
     @State private var session = Session()
 
     var body: some Scene {
@@ -27,21 +28,31 @@ struct RootView: View {
 }
 
 struct MainTabView: View {
+    enum TabID { case garage, community, account }
+
     @Environment(Session.self) private var session
+    @State private var selection: TabID = .garage
+    private let push = PushNotifications.shared
 
     var body: some View {
-        TabView {
-            Tab("Garage", systemImage: "car.2") {
+        TabView(selection: $selection) {
+            Tab("Garage", systemImage: "car.2", value: .garage) {
                 GarageView()
             }
-            Tab("Community", systemImage: "person.3") {
+            Tab("Community", systemImage: "person.3", value: .community) {
                 CommunityView()
             }
-            Tab("Account", systemImage: "person.crop.circle") {
+            Tab("Account", systemImage: "person.crop.circle", value: .account) {
                 AccountView()
             }
         }
         // Screens check things like a confirmed email, so load the profile up front.
         .task { await session.loadMe() }
+        // Apple can change a phone's token, so it's sent again each launch.
+        .task { await push.refreshIfAllowed() }
+        // A tapped reminder opens the garage, where the car itself opens.
+        .onChange(of: push.openCar) { _, car in
+            if car != nil { selection = .garage }
+        }
     }
 }
