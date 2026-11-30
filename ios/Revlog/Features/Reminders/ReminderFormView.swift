@@ -60,7 +60,7 @@ struct ReminderFormView: View {
                         Label("\(error) Tap to try again.", systemImage: "arrow.clockwise")
                     }
                 } else {
-                    LabeledContent("Service") { ProgressView() }
+                    LabeledContent("Service") { SkeletonBlock(width: 90).skeleton() }
                 }
             } else {
                 Picker("Service", selection: $model.category) {
@@ -187,14 +187,11 @@ struct ReminderFormView: View {
             }
         }
         ToolbarItem(placement: .confirmationAction) {
-            if model.isSaving {
-                ProgressView()
-            } else {
-                Button("Save", role: .confirm) {
-                    Task { await finish(model.save()) }
-                }
-                .disabled(!model.canSave)
+            Button("Save", role: .confirm) {
+                Task { await finish(model.save()) }
             }
+            .disabled(!model.canSave)
+            .busy(model.isSaving)
         }
     }
 }

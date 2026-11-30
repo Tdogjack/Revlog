@@ -44,7 +44,7 @@ struct ModerationView: View {
             } else if let loadError {
                 ContentUnavailableView("Can't load the queue", systemImage: "wifi.exclamationmark", description: Text(loadError))
             } else {
-                ProgressView()
+                SkeletonList(sections: 2, rows: 3)
             }
         }
         .navigationTitle("Moderation")

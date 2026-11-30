@@ -29,12 +29,9 @@ struct UsernameView: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .confirmationAction) {
-                if isSaving {
-                    ProgressView()
-                } else {
-                    Button("Save", role: .confirm) { Task { await save() } }
-                        .disabled(UsernameRules.normalize(username).count < 3)
-                }
+                Button("Save", role: .confirm) { Task { await save() } }
+                    .disabled(UsernameRules.normalize(username).count < 3)
+                    .busy(isSaving)
             }
         }
     }

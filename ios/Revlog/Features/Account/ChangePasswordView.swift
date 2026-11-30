@@ -45,12 +45,9 @@ struct ChangePasswordView: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .confirmationAction) {
-                if isSaving {
-                    ProgressView()
-                } else {
-                    Button("Save", role: .confirm) { Task { await save() } }
-                        .disabled(!canSave)
-                }
+                Button("Save", role: .confirm) { Task { await save() } }
+                    .disabled(!canSave)
+                    .busy(isSaving)
             }
         }
         .alert("Password changed", isPresented: $changed) {

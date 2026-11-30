@@ -97,10 +97,8 @@ struct SignInView: View {
 
                 Section {
                     Button(action: signIn) {
-                        ZStack {
-                            Text("Sign in").opacity(isSigningIn ? 0 : 1)
-                            if isSigningIn { ProgressView() }
-                        }
+                        Text("Sign in")
+                        .busy(isSigningIn)
                         .frame(maxWidth: .infinity)
                     }
                     .disabled(!canSubmit)

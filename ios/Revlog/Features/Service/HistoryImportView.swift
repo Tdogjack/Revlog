@@ -244,19 +244,16 @@ struct HistoryImportView: View {
                     Button("Cancel", role: .cancel) { dismiss() }
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    if model.isSaving {
-                        ProgressView()
-                    } else {
-                        Button(model.kept.count == 1 ? "Save 1" : "Save \(model.kept.count)", role: .confirm) {
-                            Task {
-                                if await model.save() {
-                                    onSaved()
-                                    dismiss()
-                                }
+                    Button(model.kept.count == 1 ? "Save 1" : "Save \(model.kept.count)", role: .confirm) {
+                        Task {
+                            if await model.save() {
+                                onSaved()
+                                dismiss()
                             }
                         }
-                        .disabled(model.kept.isEmpty)
                     }
+                    .disabled(model.kept.isEmpty)
+                    .busy(model.isSaving)
                 }
             }
             .task { await model.loadTypes() }
@@ -311,13 +308,8 @@ struct HistoryImportView: View {
 
     @ViewBuilder
     private func busyLabel(_ title: String, systemImage: String, kind: String) -> some View {
-        HStack {
-            Label(model.reading == kind ? "Reading the \(kind)…" : title, systemImage: systemImage)
-            if model.reading == kind {
-                Spacer()
-                ProgressView()
-            }
-        }
+        Label(model.reading == kind ? "Reading the \(kind)…" : title, systemImage: systemImage)
+            .busy(model.reading == kind)
     }
 
     private func label(for category: String) -> String {

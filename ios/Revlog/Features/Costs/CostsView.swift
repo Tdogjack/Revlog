@@ -63,7 +63,7 @@ struct CostsView: View {
                 Button("Try again") { Task { await load() } }
             }
         } else {
-            ProgressView()
+            CostsSkeleton()
         }
     }
 
@@ -146,5 +146,31 @@ private struct MonthlyCostChart: View {
                 }
             }
         }
+    }
+}
+
+// The chart and per-car totals in outline while costs load.
+private struct CostsSkeleton: View {
+    var body: some View {
+        ThemedList {
+            Section {
+                HStack(alignment: .bottom, spacing: 10) {
+                    ForEach([0.4, 0.7, 0.5, 0.9, 0.6, 0.8], id: \.self) { share in
+                        SkeletonBlock(height: 160 * share, cornerRadius: 4)
+                    }
+                }
+                .frame(height: 180, alignment: .bottom)
+                .padding(.vertical, 8)
+                .skeleton()
+            } header: {
+                SkeletonBlock(width: 120, height: 10).skeleton()
+            }
+            Section {
+                ForEach(0..<3, id: \.self) { _ in SkeletonField(labelWidth: 120) }
+            } header: {
+                SkeletonBlock(width: 60, height: 10).skeleton()
+            }
+        }
+        .scrollDisabled(true)
     }
 }

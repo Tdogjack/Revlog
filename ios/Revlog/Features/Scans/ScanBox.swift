@@ -32,13 +32,8 @@ struct ScanBox<Result: Decodable>: View {
                     }
                     Button("Choose from library", systemImage: "photo.on.rectangle") { start(.library) }
                 } label: {
-                    HStack {
-                        Label(scanning ? "Reading photo…" : label, systemImage: "doc.viewfinder")
-                        if scanning {
-                            Spacer()
-                            ProgressView()
-                        }
-                    }
+                    Label(scanning ? "Reading photo…" : label, systemImage: "doc.viewfinder")
+                        .busy(scanning)
                 }
                 .disabled(scanning)
             } else {
@@ -138,10 +133,8 @@ struct AIConsentSheet: View {
                 Button {
                     Task { await allow() }
                 } label: {
-                    ZStack {
-                        Text("Allow and scan").opacity(saving ? 0 : 1)
-                        if saving { ProgressView() }
-                    }
+                    Text("Allow and scan")
+                    .busy(saving)
                     .frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.glassProminent)
