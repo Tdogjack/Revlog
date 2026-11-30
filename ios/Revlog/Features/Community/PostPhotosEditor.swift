@@ -132,22 +132,25 @@ struct PostPhotosEditor: View {
                 }
             }
         } header: {
+            // The sheet and picker handler hang on the header, one view that's
+            // always there. On the Section they'd be copied onto every row, and
+            // the copies opening at once closed the whole post composer.
             Text("Photos")
+                .onChange(of: picked) { _, items in
+                    guard !items.isEmpty else { return }
+                    picked = []
+                    Task { await add(items) }
+                }
+                .sheet(isPresented: $choosingGarage) {
+                    GaragePhotoChooser(photos: availableGarage, limit: room) { chosen in
+                        entries += chosen.map(PostEntry.garage)
+                    }
+                }
         } footer: {
             if let problem {
                 Text(problem).foregroundStyle(.red)
             } else {
                 Text("Up to \(maxPhotos). The first is the cover. Touch and hold a photo to move it.")
-            }
-        }
-        .onChange(of: picked) { _, items in
-            guard !items.isEmpty else { return }
-            picked = []
-            Task { await add(items) }
-        }
-        .sheet(isPresented: $choosingGarage) {
-            GaragePhotoChooser(photos: availableGarage, limit: room) { chosen in
-                entries += chosen.map(PostEntry.garage)
             }
         }
     }
