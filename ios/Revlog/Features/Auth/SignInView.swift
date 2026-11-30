@@ -55,9 +55,21 @@ struct SignInView: View {
                     Button {
                         Task { await signInWithGoogle() }
                     } label: {
-                        Label("Continue with Google", systemImage: "globe")
-                            .frame(maxWidth: .infinity)
+                        // Google's own "G", in its colors, as its brand rules ask.
+                        HStack(spacing: 10) {
+                            Image("GoogleLogo")
+                                .resizable()
+                                .scaledToFit()
+                                .frame(width: 20, height: 20)
+                                .accessibilityHidden(true)
+                            Text("Continue with Google")
+                                .font(.body.weight(.medium))
+                        }
+                        .frame(maxWidth: .infinity, minHeight: 48)
+                        .contentShape(.rect)
                     }
+                    .tint(.primary)
+                    .listRowInsets(EdgeInsets())
                     .disabled(isSigningIn)
                 }
 
