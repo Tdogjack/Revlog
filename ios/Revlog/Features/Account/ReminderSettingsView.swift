@@ -106,7 +106,13 @@ struct ReminderSettingsView: View {
                         Button("Try again") { Task { await model.load() } }
                     }
                 } else {
-                    ProgressView().frame(maxWidth: .infinity)
+                    Section {
+                        ForEach(0..<3, id: \.self) { _ in SkeletonField() }
+                    }
+                    Section {
+                        SkeletonField(labelWidth: 140)
+                        SkeletonField(labelWidth: 110)
+                    }
                 }
             } else {
                 pushSection
@@ -131,13 +137,7 @@ struct ReminderSettingsView: View {
                     Button {
                         Task { await model.sendTest() }
                     } label: {
-                        HStack {
-                            Text("Send me a test email")
-                            if model.isTesting {
-                                Spacer()
-                                ProgressView()
-                            }
-                        }
+                        Text("Send me a test email").busy(model.isTesting)
                     }
                     .disabled(model.isTesting)
                 } footer: {
@@ -154,10 +154,9 @@ struct ReminderSettingsView: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .confirmationAction) {
-                if model.isSaving {
-                    ProgressView()
-                } else if model.settings != nil {
+                if model.settings != nil {
                     Button("Save", role: .confirm) { Task { await model.save() } }
+                        .busy(model.isSaving)
                 }
             }
         }
@@ -188,13 +187,7 @@ struct ReminderSettingsView: View {
                 Button {
                     Task { await model.sendTestPush() }
                 } label: {
-                    HStack {
-                        Text("Send me a test notification")
-                        if model.isTestingPush {
-                            Spacer()
-                            ProgressView()
-                        }
-                    }
+                    Text("Send me a test notification").busy(model.isTestingPush)
                 }
                 .disabled(model.isTestingPush)
             }

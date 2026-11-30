@@ -157,7 +157,7 @@ struct PostComposerView: View {
                 description: Text("Posts are shared from a car in your garage.")
             )
         } else {
-            ProgressView()
+            SkeletonForm(sections: 2, rows: 3)
         }
     }
 
@@ -173,12 +173,9 @@ struct PostComposerView: View {
             }
         }
         ToolbarItem(placement: .confirmationAction) {
-            if isSaving {
-                ProgressView()
-            } else {
-                Button(isEditing ? "Save" : "Post", role: .confirm) { Task { await save() } }
-                    .disabled(!canSave)
-            }
+            Button(isEditing ? "Save" : "Post", role: .confirm) { Task { await save() } }
+                .disabled(!canSave)
+                .busy(isSaving)
         }
     }
 

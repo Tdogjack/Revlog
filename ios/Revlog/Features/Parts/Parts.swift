@@ -141,10 +141,8 @@ private struct PartEditor: View {
                 Button {
                     Task { await checkPrice(carId: carId, partId: savedId) }
                 } label: {
-                    HStack {
-                        Label("Check price now", systemImage: "arrow.clockwise")
-                        if checking { ProgressView().padding(.leading, 4) }
-                    }
+                    Label("Check price now", systemImage: "arrow.clockwise")
+                        .busy(checking)
                 }
                 .buttonStyle(.borderless)
                 .disabled(checking)

@@ -31,7 +31,7 @@ struct BlockedAccountsView: View {
             } else if let loadError {
                 ContentUnavailableView("Can't load blocked accounts", systemImage: "wifi.exclamationmark", description: Text(loadError))
             } else {
-                ProgressView()
+                SkeletonList(sections: 1, rows: 3, leading: .circle)
             }
         }
         .navigationTitle("Blocked accounts")

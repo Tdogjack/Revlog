@@ -168,7 +168,11 @@ struct PostDetailView: View {
                 Button("Try again") { Task { await model.load() } }
             }
         } else {
-            ProgressView()
+            ThemedList {
+                Section { PostCardSkeleton().skeleton() }
+                SkeletonSections(sections: 1, rows: 2, leading: .circle)
+            }
+            .scrollDisabled(true)
         }
     }
 
@@ -265,18 +269,15 @@ struct PostDetailView: View {
                 .padding(.horizontal, 14)
                 .padding(.vertical, 10)
                 .glassEffect(in: .rect(cornerRadius: 20))
-            if model.isSending {
-                ProgressView()
-            } else {
-                Button("Send", systemImage: "arrow.up.circle.fill") {
-                    Task {
-                        if await model.sendComment() { commentFocused = false }
-                    }
+            Button("Send", systemImage: "arrow.up.circle.fill") {
+                Task {
+                    if await model.sendComment() { commentFocused = false }
                 }
-                .labelStyle(.iconOnly)
-                .font(.title)
-                .disabled(model.draft.trimmed.isEmpty)
             }
+            .labelStyle(.iconOnly)
+            .font(.title)
+            .disabled(model.draft.trimmed.isEmpty)
+            .busy(model.isSending)
         }
         .padding(.horizontal)
         .padding(.vertical, 8)
@@ -449,7 +450,10 @@ private struct PostPhotoViewer: View {
                     CachedImage(url: photo.url) { image in
                         image.resizable().scaledToFit()
                     } placeholder: {
-                        ProgressView()
+                        Rectangle()
+                            .fill(.quaternary)
+                            .aspectRatio(4 / 3, contentMode: .fit)
+                            .skeleton()
                     }
                     .tag(photo.id)
                 }

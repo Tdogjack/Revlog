@@ -16,7 +16,7 @@ struct ReportView: View {
             ThemedForm {
                 Section {
                     if reasons.isEmpty {
-                        ProgressView().frame(maxWidth: .infinity)
+                        SkeletonField(labelWidth: 70)
                     }
                     Picker("Reason", selection: $reason) {
                         ForEach(reasons, id: \.value) { Text($0.label).tag($0.value) }
@@ -46,12 +46,9 @@ struct ReportView: View {
                     Button("Cancel", role: .cancel) { dismiss() }
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    if isSending {
-                        ProgressView()
-                    } else {
-                        Button("Send", role: .confirm) { Task { await send() } }
-                            .disabled(reason.isEmpty)
-                    }
+                    Button("Send", role: .confirm) { Task { await send() } }
+                        .disabled(reason.isEmpty)
+                        .busy(isSending)
                 }
             }
             .task {

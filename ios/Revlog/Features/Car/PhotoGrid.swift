@@ -76,11 +76,12 @@ struct PhotosSection: View {
                 PhotoGrid(photos: car.photos, carId: car.id, onChange: onChange)
             }
             if let uploading {
-                HStack {
-                    ProgressView()
+                HStack(spacing: 12) {
+                    SkeletonBlock(width: 44, height: 44, cornerRadius: 8)
                     Text(uploading.total > 1 ? "Adding \(uploading.current) of \(uploading.total)…" : "Adding photo…")
                         .foregroundStyle(.secondary)
                 }
+                .busy(true)
             } else if !car.canUpload {
                 Label("Confirm your email to add photos. Resend the link from Account.", systemImage: "camera")
                     .foregroundStyle(.secondary)
@@ -195,7 +196,7 @@ private struct PhotoViewer: View {
                         } placeholder: {
                             Color.clear
                         }
-                        .overlay { ProgressView() }
+                        .busy(true)
                     }
                     .tag(photo.id)
                 }
