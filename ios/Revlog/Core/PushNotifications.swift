@@ -116,6 +116,12 @@ final class PushNotifications {
         let parts = url.split(separator: "/")
         openCar = parts.count == 2 && parts[0] == "car" ? String(parts[1]) : ""
     }
+
+    // A tapped widget opens revlog://car/<id>, which reads as "/car/<id>" here.
+    func open(deepLink url: URL) {
+        guard url.scheme == "revlog" else { return }
+        open(url: "/" + [url.host() ?? "", url.path()].joined(separator: "/"))
+    }
 }
 
 final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCenterDelegate {

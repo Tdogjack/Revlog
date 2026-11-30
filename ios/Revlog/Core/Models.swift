@@ -13,13 +13,6 @@ nonisolated struct Tokens: Codable, Sendable {
     }
 }
 
-nonisolated enum ReminderStatus: String, Codable, Sendable {
-    case ok
-    case dueSoon = "due_soon"
-    case overdue
-    case unknown
-}
-
 nonisolated struct Me: Codable, Sendable {
     let id: String
     let email: String?

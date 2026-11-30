@@ -24,6 +24,7 @@ final class Session {
         api.onSignedOut = { [weak self] in
             self?.me = nil
             self?.status = .signedOut
+            WidgetSync.clear()
             Task { await ImageStore.shared.removeAll() }
         }
     }
@@ -86,6 +87,7 @@ final class Session {
         struct Body: Encodable { let confirm: String }
         let _: Empty = try await api.request("me", method: "DELETE", body: Body(confirm: confirm))
         api.forget()
+        WidgetSync.clear()
         await ImageStore.shared.removeAll()
         me = nil
         status = .signedOut
@@ -97,6 +99,7 @@ final class Session {
         // The phone forgets the session even if the server can't be reached.
         let _: Empty? = try? await api.request("auth/signout", method: "POST", body: Empty())
         api.forget()
+        WidgetSync.clear()
         await ImageStore.shared.removeAll()
         me = nil
         status = .signedOut

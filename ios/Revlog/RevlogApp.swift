@@ -11,6 +11,7 @@ struct RevlogApp: App {
             RootView()
                 .environment(session)
                 .preferredColorScheme(appearance.colorScheme)
+                .onOpenURL { PushNotifications.shared.open(deepLink: $0) }
                 .task(priority: .background) { await ImageStore.shared.pruneOld() }
         }
     }

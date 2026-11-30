@@ -26,7 +26,9 @@ final class GarageModel {
 
     func load() async {
         do {
-            state = .loaded(try await APIClient.shared.request("vehicles"))
+            let cars: [GarageCar] = try await APIClient.shared.request("vehicles")
+            state = .loaded(cars)
+            WidgetSync.update(cars)
         } catch is CancellationError {
             return
         } catch {
@@ -66,7 +68,6 @@ struct GarageView: View {
                         }
                     }
                 }
-                .task { await model.load() }
                 .refreshable { await model.load() }
                 .onChange(of: PushNotifications.shared.openCar, initial: true) { _, car in
                     guard let car else { return }
@@ -88,6 +89,9 @@ struct GarageView: View {
                     }
                 }
         }
+        // On the stack rather than the list, so opening a car straight away from a
+        // widget or notification doesn't cancel the first load.
+        .task { await model.load() }
     }
 
     private var header: some View {
