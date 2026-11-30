@@ -21,15 +21,32 @@ const BROWSER_PROVIDERS = ["google", "apple"];
 // The app's own link scheme, plus the ones Expo uses while developing.
 const APP_REDIRECTS = ["revlog://", "exp+revlog://", "exp://"];
 
+// The app's sign-in link. Supabase sends anything off its redirect list to the
+// website instead, which left the phone's sign-in browser sitting on the site.
+// So Supabase returns to the website's own callback, already on the list for
+// web sign-in, and that hands the code straight on to the app.
+export const APP_CALLBACK = "revlog://auth-callback";
+// The `next` that marks a callback as the app's, in the same shape web sign-in uses.
+export const APP_CALLBACK_NEXT = "/app-sign-in";
+
 // Where the phone's sign-in browser starts. Supabase sends it back to the app
 // with a one-time code that only the phone's verifier can redeem.
-export function oauthStartUrl(provider: string, redirectTo: string, codeChallenge: string) {
+export function oauthStartUrl(
+  provider: string,
+  redirectTo: string,
+  codeChallenge: string,
+  siteOrigin: string,
+) {
   if (!BROWSER_PROVIDERS.includes(provider)) return null;
   if (!APP_REDIRECTS.some((prefix) => redirectTo.startsWith(prefix))) return null;
   if (!/^[A-Za-z0-9_-]{43,128}$/.test(codeChallenge)) return null;
+  const returnTo =
+    redirectTo === APP_CALLBACK
+      ? `${siteOrigin}/auth/callback?next=${encodeURIComponent(APP_CALLBACK_NEXT)}`
+      : redirectTo;
   const params = new URLSearchParams({
     provider,
-    redirect_to: redirectTo,
+    redirect_to: returnTo,
     code_challenge: codeChallenge,
     code_challenge_method: "s256",
   });

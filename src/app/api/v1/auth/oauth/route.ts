@@ -9,6 +9,7 @@ export function GET(request: NextRequest) {
     params.get("provider") ?? "",
     params.get("redirectTo") ?? "",
     params.get("codeChallenge") ?? "",
+    request.nextUrl.origin,
   );
   if (!url) return fail("That sign-in option isn't available.");
   return ok({ url });
