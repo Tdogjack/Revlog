@@ -34,9 +34,36 @@ enum ProviderSignIn {
         return try await APIClient.shared.request("auth/apple", method: "POST", body: Body(idToken: token, nonce: nonce))
     }
 
-    /// Google in the system's secure sign-in browser. It comes back with a
-    /// one-time code that only this phone's verifier can redeem. Nil when closed.
+    /// Google in the system's secure sign-in browser, with Revlog's own iOS
+    /// client so Google's page names Revlog. Servers without that client answer
+    /// 404, and the Supabase flow runs instead. Nil when closed.
     static func google() async throws -> Tokens? {
+        struct Start: Decodable { let url: URL; let scheme: String }
+        struct Body: Encodable { let code: String; let codeVerifier: String; let nonce: String }
+        let verifier = randomHex(32)
+        let nonce = randomHex(32)
+        var parts = URLComponents()
+        parts.queryItems = [
+            URLQueryItem(name: "codeChallenge", value: sha256Base64URL(verifier)),
+            URLQueryItem(name: "nonce", value: sha256Hex(nonce)),
+        ]
+        let start: Start
+        do {
+            start = try await APIClient.shared.request("auth/google\(parts.percentEncodedQuery.map { "?\($0)" } ?? "")")
+        } catch let error as APIError where error.status == 404 {
+            return try await googleThroughSupabase()
+        }
+        guard let callback = try await BrowserSession.run(start.url, scheme: start.scheme) else { return nil }
+        let code = URLComponents(url: callback, resolvingAgainstBaseURL: false)?
+            .queryItems?.first { $0.name == "code" }?.value
+        guard let code else { throw Failed() }
+        return try await APIClient.shared.request(
+            "auth/google", method: "POST", body: Body(code: code, codeVerifier: verifier, nonce: nonce)
+        )
+    }
+
+    /// The older flow through Supabase's sign-in page, which shows its address.
+    private static func googleThroughSupabase() async throws -> Tokens? {
         struct Start: Decodable { let url: URL }
         struct Body: Encodable { let code: String; let codeVerifier: String }
         let verifier = randomHex(32)

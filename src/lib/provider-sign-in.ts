@@ -65,6 +65,64 @@ export async function signInWithAppleToken(idToken: string, nonce: string) {
   return toTokens(data.session);
 }
 
+// Google straight from the iPhone, with Revlog's own iOS client: the sign-in
+// page names Revlog instead of the Supabase project's address. Unset until the
+// iOS client exists in Google Cloud, and the app falls back to the Supabase flow.
+const googleIosClientId = process.env.GOOGLE_IOS_CLIENT_ID;
+
+// Google's iOS clients return to the client id spelled backwards, as a scheme.
+function googleRedirect(clientId: string) {
+  const scheme = clientId.split(".").reverse().join(".");
+  return { scheme, redirectUri: `${scheme}:/oauth2redirect` };
+}
+
+// The phone sends a hash of its verifier and of its nonce; only it holds both.
+export function googleStartUrl(codeChallenge: string, nonceHash: string) {
+  if (!googleIosClientId) return null;
+  if (!/^[A-Za-z0-9_-]{43,128}$/.test(codeChallenge)) return null;
+  if (!/^[a-f0-9]{64}$/.test(nonceHash)) return null;
+  const { scheme, redirectUri } = googleRedirect(googleIosClientId);
+  const params = new URLSearchParams({
+    client_id: googleIosClientId,
+    redirect_uri: redirectUri,
+    response_type: "code",
+    scope: "openid email profile",
+    code_challenge: codeChallenge,
+    code_challenge_method: "S256",
+    nonce: nonceHash,
+    prompt: "select_account",
+  });
+  return { url: `https://accounts.google.com/o/oauth2/v2/auth?${params}`, scheme };
+}
+
+// Trades Google's one-time code for an identity token, then signs in with it
+// the same way as Apple. iOS clients have no secret: the verifier proves it.
+export async function signInWithGoogleCode(code: string, codeVerifier: string, nonce: string) {
+  if (!googleIosClientId || !code || !codeVerifier || !nonce) return null;
+  const res = await fetch("https://oauth2.googleapis.com/token", {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({
+      client_id: googleIosClientId,
+      code,
+      code_verifier: codeVerifier,
+      grant_type: "authorization_code",
+      redirect_uri: googleRedirect(googleIosClientId).redirectUri,
+    }),
+    signal: AbortSignal.timeout(10_000),
+  });
+  if (!res.ok) return null;
+  const { id_token: idToken } = (await res.json()) as { id_token?: string };
+  if (!idToken) return null;
+  const { data, error } = await createAuthClient().auth.signInWithIdToken({
+    provider: "google",
+    token: idToken,
+    nonce,
+  });
+  if (error || !data.session) return null;
+  return toTokens(data.session);
+}
+
 // Browser sign-in (Google, and Apple off iOS) ends with a one-time code. The
 // phone made the verifier, so only it can redeem the code, and it does so here
 // because the Supabase key stays on the server.
