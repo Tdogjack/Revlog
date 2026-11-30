@@ -95,7 +95,7 @@ struct ReminderSettingsView: View {
     private let push = PushNotifications.shared
 
     var body: some View {
-        Form {
+        ThemedForm {
             if model.settings == nil {
                 if let error = model.loadError {
                     ContentUnavailableView {
@@ -150,6 +150,7 @@ struct ReminderSettingsView: View {
             }
         }
         .navigationTitle("Reminders")
+        .themedScreen()
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .confirmationAction) {

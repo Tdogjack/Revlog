@@ -26,7 +26,7 @@ struct ModFormView: View {
 
     var body: some View {
         NavigationStack {
-            Form {
+            ThemedForm {
                 if !model.isEditing {
                     ScanBox<ScannedMod>(
                         path: "scans/mod",
@@ -92,6 +92,7 @@ struct ModFormView: View {
                 }
             }
             .navigationTitle(model.isEditing ? "Edit mod" : "Add mod")
+            .themedScreen()
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { toolbar }
             .task { await model.loadOptions() }

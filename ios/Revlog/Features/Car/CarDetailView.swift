@@ -160,6 +160,7 @@ struct CarDetailView: View {
     var body: some View {
         content
             .navigationTitle(route.title)
+            .themedScreen()
             .navigationBarTitleDisplayMode(.inline)
             // The car's own sections take the bottom, so the app's tabs step aside.
             .toolbarVisibility(.hidden, for: .tabBar)
@@ -342,7 +343,7 @@ struct CarDetailView: View {
                 Button("Try again") { Task { await model.load() } }
             }
         case .loaded(let car):
-            List {
+            ThemedList {
                 switch tab {
                 case .overview:
                     CarHeader(car: car, changingPhoto: model.changingPhoto) { sheet = .mileage }

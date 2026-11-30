@@ -18,7 +18,7 @@ struct ChangePasswordView: View {
     }
 
     var body: some View {
-        Form {
+        ThemedForm {
             Section {
                 SecureField("New password", text: $password)
                     .textContentType(.newPassword)
@@ -41,6 +41,7 @@ struct ChangePasswordView: View {
             }
         }
         .navigationTitle("Change password")
+        .themedScreen()
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .confirmationAction) {

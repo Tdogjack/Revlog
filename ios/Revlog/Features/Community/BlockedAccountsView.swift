@@ -14,15 +14,17 @@ struct BlockedAccountsView: View {
                         description: Text("Accounts you block from a post, comment, or profile show up here.")
                     )
                 } else {
-                    List(blocked) { user in
-                        LabeledContent("@\(user.username)") {
-                            Button("Unblock") {
-                                Task {
-                                    try? await CommunityActions.unblock(user.userId)
-                                    await load()
+                    ThemedList {
+                        ForEach(blocked) { user in
+                            LabeledContent("@\(user.username)") {
+                                Button("Unblock") {
+                                    Task {
+                                        try? await CommunityActions.unblock(user.userId)
+                                        await load()
+                                    }
                                 }
+                                .buttonStyle(.bordered)
                             }
-                            .buttonStyle(.bordered)
                         }
                     }
                 }
@@ -33,6 +35,7 @@ struct BlockedAccountsView: View {
             }
         }
         .navigationTitle("Blocked accounts")
+        .themedScreen()
         .navigationBarTitleDisplayMode(.inline)
         .task { await load() }
     }

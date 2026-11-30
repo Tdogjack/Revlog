@@ -51,6 +51,7 @@ struct GarageView: View {
         NavigationStack(path: $path) {
             content
                 .navigationTitle("Garage")
+                .themedScreen()
                 .navigationDestination(for: CarRoute.self) { route in
                     CarDetailView(route: route, path: $path)
                 }
@@ -135,7 +136,7 @@ struct GarageView: View {
                     .buttonStyle(.borderedProminent)
             }
         case .loaded(let cars):
-            List {
+            ThemedList(rows: .page) {
                 header
                     .listRowInsets(EdgeInsets(top: 4, leading: 20, bottom: 4, trailing: 16))
                     .listRowBackground(Color.clear)

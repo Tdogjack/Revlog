@@ -13,7 +13,7 @@ struct ReportView: View {
 
     var body: some View {
         NavigationStack {
-            Form {
+            ThemedForm {
                 Section {
                     if reasons.isEmpty {
                         ProgressView().frame(maxWidth: .infinity)
@@ -39,6 +39,7 @@ struct ReportView: View {
                 }
             }
             .navigationTitle("Report \(target.noun)")
+            .themedScreen()
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
