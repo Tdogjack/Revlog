@@ -47,7 +47,14 @@ struct GarageView: View {
     @State private var model = GarageModel()
     @State private var path = NavigationPath()
     @State private var addingCar = false
+    @State private var onboarding = false
     @Environment(Session.self) private var session
+
+    // Like the website, an empty garage starts with setup until it's finished or skipped.
+    private var needsOnboarding: Bool {
+        guard case .loaded(let cars) = model.state, cars.isEmpty, let me = session.me else { return false }
+        return !OnboardingRecord.isDone(me.id)
+    }
 
     var body: some View {
         NavigationStack(path: $path) {
@@ -92,6 +99,18 @@ struct GarageView: View {
         // On the stack rather than the list, so opening a car straight away from a
         // widget or notification doesn't cancel the first load.
         .task { await model.load() }
+        .onChange(of: needsOnboarding, initial: true) { _, needed in
+            if needed { onboarding = true }
+        }
+        .fullScreenCover(isPresented: $onboarding) {
+            OnboardingView { route in
+                onboarding = false
+                Task {
+                    await model.load()
+                    if let route { path.append(route) }
+                }
+            }
+        }
     }
 
     private var header: some View {
