@@ -7,7 +7,6 @@ struct NextServiceWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: "NextService", provider: GarageProvider()) { entry in
             NextServiceView(snapshot: entry.snapshot)
-                .revlogWidgetStyle()
         }
         .configurationDisplayName("Next Service")
         .description("What's due next across your garage.")
@@ -19,8 +18,16 @@ private struct NextServiceView: View {
     let snapshot: WidgetSnapshot?
     @Environment(\.widgetFamily) private var family
 
+    private var items: [(car: WidgetSnapshot.Car, reminder: WidgetSnapshot.Reminder)] {
+        snapshot?.reminders ?? []
+    }
+
     var body: some View {
-        let items = snapshot?.reminders ?? []
+        content.revlogWidgetStyle(photo: family == .systemSmall ? items.first?.car.photoFile : nil)
+    }
+
+    @ViewBuilder
+    private var content: some View {
         if let first = items.first {
             if family == .systemSmall {
                 small(first)
@@ -41,9 +48,9 @@ private struct NextServiceView: View {
                 .font(.headline)
                 .lineLimit(2)
             Spacer(minLength: 0)
+            // The heading already carries the status color; white reads better over a photo.
             Text(item.reminder.due)
-                .font(.footnote.weight(.medium))
-                .foregroundStyle(item.reminder.status.color)
+                .font(.footnote.weight(.semibold))
                 .lineLimit(2)
             Text(item.car.name)
                 .font(.caption)
@@ -56,14 +63,19 @@ private struct NextServiceView: View {
     }
 
     private func medium(_ items: [(car: WidgetSnapshot.Car, reminder: WidgetSnapshot.Reminder)]) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: 6) {
             WidgetHeading(text: "Next service")
             ForEach(items, id: \.car.id) { item in
                 Link(destination: WidgetLink.car(item.car.id)) {
-                    HStack(spacing: 8) {
-                        Circle()
-                            .fill(item.reminder.status.color)
-                            .frame(width: 8, height: 8)
+                    HStack(spacing: 10) {
+                        CarThumbnail(file: item.car.photoFile)
+                            .overlay(alignment: .topTrailing) {
+                                Circle()
+                                    .fill(item.reminder.status.color)
+                                    .stroke(.black, lineWidth: 1.5)
+                                    .frame(width: 10, height: 10)
+                                    .offset(x: 3, y: -3)
+                            }
                         VStack(alignment: .leading, spacing: 0) {
                             Text(item.reminder.task)
                                 .font(.subheadline.weight(.semibold))
