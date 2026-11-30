@@ -27,7 +27,7 @@ struct CarFormView: View {
 
     var body: some View {
         NavigationStack {
-            Form {
+            ThemedForm {
                 if model.isNew {
                     photoSection
                 }
@@ -51,6 +51,7 @@ struct CarFormView: View {
                 }
             }
             .navigationTitle(model.isNew ? "Add car" : "Edit car")
+            .themedScreen()
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { toolbar }
             .task { await model.loadCatalog() }

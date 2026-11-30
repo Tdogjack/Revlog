@@ -78,6 +78,7 @@ struct CommunityView: View {
         NavigationStack(path: $path) {
             content
                 .navigationTitle("Community")
+                .themedScreen()
                 .searchable(text: $model.query, prompt: "Search posts")
                 .onSubmit(of: .search) { Task { await model.load() } }
                 .onChange(of: model.query) { _, query in
@@ -143,7 +144,7 @@ struct CommunityView: View {
                 }
             }
         } else {
-            List {
+            ThemedList(rows: .page) {
                 ForEach(model.posts) { post in
                     PostCard(post: post)
                         // A hidden link opens the post, so the card runs edge to edge with no chevron.

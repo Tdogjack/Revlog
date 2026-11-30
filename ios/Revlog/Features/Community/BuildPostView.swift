@@ -29,6 +29,7 @@ struct BuildPostView: View {
         NavigationStack {
             content
                 .navigationTitle(draft?.post == nil ? "Post your build" : "Edit build")
+                .themedScreen()
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) {
@@ -54,7 +55,7 @@ struct BuildPostView: View {
     @ViewBuilder
     private var content: some View {
         if let draft {
-            Form {
+            ThemedForm {
                 Section {
                     TextField("Title", text: $title)
                     TextField("About the build (optional)", text: $text, axis: .vertical)

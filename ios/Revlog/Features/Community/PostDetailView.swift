@@ -94,6 +94,7 @@ struct PostDetailView: View {
     var body: some View {
         content
             .navigationTitle(model.detail?.post.tagLabel ?? "Post")
+            .themedScreen()
             .navigationBarTitleDisplayMode(.inline)
             .toolbarVisibility(.hidden, for: .tabBar)
             .toolbar {
@@ -132,7 +133,7 @@ struct PostDetailView: View {
     @ViewBuilder
     private var content: some View {
         if let detail = model.detail {
-            List {
+            ThemedList {
                 postSection(detail.post)
                 if !detail.buildList.isEmpty {
                     Section("Build list") {
@@ -202,7 +203,7 @@ struct PostDetailView: View {
                         Task { await model.toggleLike() }
                     } label: {
                         Label("\(post.likeCount)", systemImage: post.liked ? "heart.fill" : "heart")
-                            .foregroundStyle(post.liked ? Color.red : Color.primary)
+                            .foregroundStyle(post.liked ? Color.accentColor : Color.primary)
                             .contentTransition(.symbolEffect(.replace))
                     }
                     .buttonStyle(.borderless)

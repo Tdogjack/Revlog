@@ -16,7 +16,7 @@ struct SignUpView: View {
     }
 
     var body: some View {
-        Form {
+        ThemedForm {
             Section {
                 TextField("Email", text: $email)
                     .textContentType(.emailAddress)
@@ -60,6 +60,7 @@ struct SignUpView: View {
             }
         }
         .navigationTitle("Create account")
+        .themedScreen()
         .navigationBarTitleDisplayMode(.inline)
         .alert("Check your email", isPresented: $checkEmail) {
             Button("OK") {}
