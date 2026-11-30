@@ -181,7 +181,7 @@ struct HistoryImportView: View {
 
     var body: some View {
         NavigationStack {
-            Form {
+            ThemedForm {
                 Section {
                     Button { needsAI { choosingPhoto = true } } label: {
                         busyLabel("Scan a photo", systemImage: "camera", kind: "photo")
@@ -237,6 +237,7 @@ struct HistoryImportView: View {
                 }
             }
             .navigationTitle("Import history")
+            .themedScreen()
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -342,7 +343,7 @@ private struct HistoryRowEditor: View {
 
     var body: some View {
         NavigationStack {
-            Form {
+            ThemedForm {
                 Section {
                     Picker("Service", selection: $row.category) {
                         ForEach(types, id: \.value) { Text($0.label).tag($0.value) }
@@ -391,6 +392,7 @@ private struct HistoryRowEditor: View {
                 }
             }
             .navigationTitle("Check record")
+            .themedScreen()
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {

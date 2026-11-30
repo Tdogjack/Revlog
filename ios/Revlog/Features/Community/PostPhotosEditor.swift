@@ -245,6 +245,7 @@ private struct GaragePhotoChooser: View {
                 .padding(4)
             }
             .navigationTitle("Choose from garage")
+            .themedScreen()
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {

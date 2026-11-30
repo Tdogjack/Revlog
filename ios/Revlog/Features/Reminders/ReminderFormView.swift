@@ -20,7 +20,7 @@ struct ReminderFormView: View {
 
     var body: some View {
         NavigationStack {
-            Form {
+            ThemedForm {
                 serviceSection
                 intervalSection
                 lastDoneSection
@@ -40,6 +40,7 @@ struct ReminderFormView: View {
                 }
             }
             .navigationTitle(model.isEditing ? "Edit reminder" : "New reminder")
+            .themedScreen()
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { toolbar }
             .task { await model.loadTypes() }

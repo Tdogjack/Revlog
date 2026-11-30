@@ -152,6 +152,7 @@ struct AIConsentSheet: View {
             .foregroundStyle(.primary)
             .padding()
             .navigationTitle("Send this to Anthropic's AI?")
+            .themedScreen()
             .navigationBarTitleDisplayMode(.inline)
         }
         .presentationDetents([.medium, .large])

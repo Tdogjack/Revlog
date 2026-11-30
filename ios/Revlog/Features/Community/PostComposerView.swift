@@ -80,6 +80,7 @@ struct PostComposerView: View {
         NavigationStack {
             content
                 .navigationTitle(isEditing ? "Edit post" : "New post")
+                .themedScreen()
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar { toolbar }
                 .task { await loadLists() }
@@ -94,7 +95,7 @@ struct PostComposerView: View {
     @ViewBuilder
     private var content: some View {
         if let options, !cars.isEmpty || isEditing {
-            Form {
+            ThemedForm {
                 Section {
                     if isEditing {
                         LabeledContent("Car", value: editing?.carName ?? "")

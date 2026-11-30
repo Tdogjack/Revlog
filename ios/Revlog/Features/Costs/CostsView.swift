@@ -8,6 +8,7 @@ struct CostsView: View {
     var body: some View {
         content
             .navigationTitle("Costs")
+            .themedScreen()
             .task { await load() }
             .refreshable { await load() }
     }
@@ -22,7 +23,7 @@ struct CostsView: View {
                     description: Text("Costs appear here as you log service and installed mods with a price.")
                 )
             } else {
-                List {
+                ThemedList {
                     summary(costs)
                     Section("Spending by month") {
                         MonthlyCostChart(months: costs.months)

@@ -8,7 +8,7 @@ struct ModerationView: View {
     var body: some View {
         Group {
             if let queue {
-                List {
+                ThemedList {
                     Section("Open reports") {
                         if queue.reports.isEmpty {
                             Text("Nothing to review.").foregroundStyle(.secondary)
@@ -48,6 +48,7 @@ struct ModerationView: View {
             }
         }
         .navigationTitle("Moderation")
+        .themedScreen()
         .navigationBarTitleDisplayMode(.inline)
         .task { await load() }
         .refreshable { await load() }

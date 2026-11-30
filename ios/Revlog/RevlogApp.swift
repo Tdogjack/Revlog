@@ -4,11 +4,13 @@ import SwiftUI
 struct RevlogApp: App {
     @UIApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
     @State private var session = Session()
+    @AppStorage(Appearance.storageKey) private var appearance = Appearance.system
 
     var body: some Scene {
         WindowGroup {
             RootView()
                 .environment(session)
+                .preferredColorScheme(appearance.colorScheme)
                 .onOpenURL { PushNotifications.shared.open(deepLink: $0) }
                 .task(priority: .background) { await ImageStore.shared.pruneOld() }
         }

@@ -377,7 +377,7 @@ struct MarkerShape: View {
     let overdue: Bool
     let active: Bool
 
-    private var ring: Color { active ? .primary : Color(.systemBackground) }
+    private var ring: Color { active ? .primary : Color.panel }
 
     var body: some View {
         switch kind {
@@ -393,12 +393,12 @@ struct MarkerShape: View {
                 .frame(width: 14, height: 14)
         case "due":
             Diamond()
-                .fill(overdue ? Color.red : Color.orange)
+                .fill(overdue ? Color.overdue : Color.due)
                 .stroke(ring, lineWidth: 2)
                 .frame(width: 15, height: 15)
         default:
             Circle()
-                .fill(Color(.systemBackground))
+                .fill(Color.panel)
                 .strokeBorder(active ? Color.accentColor : Color.primary, lineWidth: 2)
                 .frame(width: 10, height: 10)
         }
