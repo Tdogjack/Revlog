@@ -11,6 +11,8 @@ final class ReminderSettingsModel {
 
     var reminderEmails = true
     var percent = ""
+    var pushReminders = true
+    private(set) var isTestingPush = false
 
     func load() async {
         do {
@@ -18,6 +20,7 @@ final class ReminderSettingsModel {
             settings = loaded
             reminderEmails = loaded.reminderEmails
             percent = loaded.reminderPercent.map(String.init) ?? ""
+            pushReminders = loaded.pushReminders
         } catch is CancellationError {
             return
         } catch {
@@ -29,6 +32,7 @@ final class ReminderSettingsModel {
         struct Body: Encodable {
             let reminderEmails: Bool
             let reminderPercent: String
+            let pushReminders: Bool
         }
         isSaving = true
         notice = nil
@@ -38,9 +42,33 @@ final class ReminderSettingsModel {
             let _: Empty = try await APIClient.shared.request(
                 "me/email-settings",
                 method: "PUT",
-                body: Body(reminderEmails: reminderEmails, reminderPercent: percent)
+                body: Body(reminderEmails: reminderEmails, reminderPercent: percent, pushReminders: pushReminders)
             )
             notice = "Saved."
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+    }
+
+    // Turning push on asks for permission first if the phone hasn't allowed it.
+    func setPush(_ on: Bool) async {
+        pushReminders = on
+        notice = nil
+        errorMessage = nil
+        guard on else { return }
+        if !(await PushNotifications.shared.enable()), PushNotifications.shared.permission == .allowed {
+            errorMessage = "This phone couldn't be registered for notifications. Try again."
+        }
+    }
+
+    func sendTestPush() async {
+        isTestingPush = true
+        notice = nil
+        errorMessage = nil
+        defer { isTestingPush = false }
+        do {
+            let result: Notice = try await APIClient.shared.request("me/push-token/test", method: "POST", body: Empty())
+            notice = result.message
         } catch {
             errorMessage = error.localizedDescription
         }
@@ -62,6 +90,9 @@ final class ReminderSettingsModel {
 
 struct ReminderSettingsView: View {
     @State private var model = ReminderSettingsModel()
+    @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.openURL) private var openURL
+    private let push = PushNotifications.shared
 
     var body: some View {
         Form {
@@ -78,6 +109,7 @@ struct ReminderSettingsView: View {
                     ProgressView().frame(maxWidth: .infinity)
                 }
             } else {
+                pushSection
                 Section {
                     Toggle("Reminder emails", isOn: $model.reminderEmails)
                 } footer: {
@@ -128,6 +160,49 @@ struct ReminderSettingsView: View {
                 }
             }
         }
-        .task { await model.load() }
+        .task {
+            await push.refreshPermission()
+            await model.load()
+        }
+        // Coming back from the Settings app, the answer may have changed.
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active { Task { await push.refreshPermission() } }
+        }
+    }
+
+    private var pushOn: Bool { model.pushReminders && push.permission == .allowed }
+
+    private var pushSection: some View {
+        Section {
+            Toggle("Push notifications", isOn: Binding(
+                get: { pushOn },
+                set: { on in Task { await model.setPush(on) } }
+            ))
+            if model.pushReminders, push.permission == .denied {
+                Button("Turn on notifications in Settings") {
+                    if let url = URL(string: UIApplication.openNotificationSettingsURLString) { openURL(url) }
+                }
+            }
+            if pushOn {
+                Button {
+                    Task { await model.sendTestPush() }
+                } label: {
+                    HStack {
+                        Text("Send me a test notification")
+                        if model.isTestingPush {
+                            Spacer()
+                            ProgressView()
+                        }
+                    }
+                }
+                .disabled(model.isTestingPush)
+            }
+        } footer: {
+            if model.pushReminders, push.permission == .denied {
+                Text("Notifications are off for Revlog in your phone's settings.")
+            } else {
+                Text("A notification on this phone when a service is due soon, and weekly while it's overdue. Save to keep your choice.")
+            }
+        }
     }
 }
