@@ -9,6 +9,7 @@ struct RevlogApp: App {
         WindowGroup {
             RootView()
                 .environment(session)
+                .onOpenURL { PushNotifications.shared.open(deepLink: $0) }
                 .task(priority: .background) { await ImageStore.shared.pruneOld() }
         }
     }

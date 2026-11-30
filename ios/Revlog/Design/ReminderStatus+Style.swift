@@ -1,25 +1,5 @@
 import SwiftUI
 
-extension ReminderStatus {
-    var color: Color {
-        switch self {
-        case .ok: .green
-        case .dueSoon: .orange
-        case .overdue: .red
-        case .unknown: .secondary
-        }
-    }
-
-    var label: String {
-        switch self {
-        case .ok: "On track"
-        case .dueSoon: "Due soon"
-        case .overdue: "Overdue"
-        case .unknown: "No history"
-        }
-    }
-}
-
 extension ModStatus {
     var color: Color {
         switch self {
