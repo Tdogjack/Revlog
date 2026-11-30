@@ -355,7 +355,7 @@ struct CarDetailView: View {
     private var content: some View {
         switch model.state {
         case .loading:
-            ProgressView()
+            CarDetailSkeleton()
         case .failed(let message):
             ContentUnavailableView {
                 Label("Can't load this car", systemImage: "wifi.exclamationmark")
@@ -454,7 +454,7 @@ private struct CarHeader: View {
                     }
                     .clipped()
                     .overlay {
-                        if changingPhoto { ProgressView().controlSize(.large) }
+                        if changingPhoto { Rectangle().fill(.ultraThinMaterial).skeleton() }
                     }
                     .listRowInsets(EdgeInsets())
             }
@@ -484,5 +484,30 @@ private struct CarHeader: View {
 
     private var builtText: String? {
         car.builtOn.flatMap(Format.monthYear).map { "Built \($0)" }
+    }
+}
+
+// The car page's header photo, name and first sections while it loads.
+private struct CarDetailSkeleton: View {
+    var body: some View {
+        ThemedList {
+            Section {
+                Rectangle()
+                    .fill(.quaternary)
+                    .aspectRatio(16 / 9, contentMode: .fit)
+                    .listRowInsets(EdgeInsets())
+                    .skeleton()
+                VStack(alignment: .leading, spacing: 8) {
+                    SkeletonBlock(width: 200, height: 22)
+                    SkeletonBlock(width: 140)
+                    SkeletonBlock(width: 90, height: 16)
+                }
+                .padding(.vertical, 4)
+                .skeleton()
+                SkeletonBlock(width: 150).skeleton()
+            }
+            SkeletonSections(sections: 2, rows: 2, leading: .square)
+        }
+        .scrollDisabled(true)
     }
 }

@@ -50,10 +50,8 @@ struct SignUpView: View {
                 Button {
                     Task { await signUp() }
                 } label: {
-                    ZStack {
-                        Text("Create account").opacity(isSaving ? 0 : 1)
-                        if isSaving { ProgressView() }
-                    }
+                    Text("Create account")
+                    .busy(isSaving)
                     .frame(maxWidth: .infinity)
                 }
                 .disabled(!canSubmit)

@@ -127,7 +127,7 @@ struct ModFormView: View {
                     Label("\(error) Tap to try again.", systemImage: "arrow.clockwise")
                 }
             } else {
-                LabeledContent("Category") { ProgressView() }
+                LabeledContent("Category") { SkeletonBlock(width: 90).skeleton() }
             }
         }
     }
@@ -197,19 +197,16 @@ struct ModFormView: View {
             }
         }
         ToolbarItem(placement: .confirmationAction) {
-            if model.isSaving {
-                ProgressView()
-            } else {
-                Button("Save", role: .confirm) {
-                    Task {
-                        if await model.save() {
-                            onSaved()
-                            dismiss()
-                        }
+            Button("Save", role: .confirm) {
+                Task {
+                    if await model.save() {
+                        onSaved()
+                        dismiss()
                     }
                 }
-                .disabled(!model.canSave)
             }
+            .disabled(!model.canSave)
+            .busy(model.isSaving)
         }
     }
 }

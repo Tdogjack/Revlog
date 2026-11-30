@@ -140,7 +140,7 @@ struct GarageView: View {
     private var content: some View {
         switch model.state {
         case .loading:
-            ProgressView()
+            GarageSkeleton()
         case .failed(let message):
             ContentUnavailableView {
                 Label("Can't load your garage", systemImage: "wifi.exclamationmark")
@@ -319,5 +319,31 @@ struct OdometerView: View {
 private extension String {
     func leftPad(to length: Int) -> String {
         count >= length ? self : String(repeating: "0", count: length - count) + self
+    }
+}
+
+// Two car cards in the garage's shape while the list loads.
+private struct GarageSkeleton: View {
+    var body: some View {
+        ThemedList(rows: .page) {
+            ForEach(0..<2, id: \.self) { _ in
+                RoundedRectangle(cornerRadius: 24, style: .continuous)
+                    .fill(.quaternary)
+                    .aspectRatio(4 / 3, contentMode: .fit)
+                    .overlay(alignment: .bottomLeading) {
+                        VStack(alignment: .leading, spacing: 8) {
+                            SkeletonBlock(width: 180, height: 24)
+                            SkeletonBlock(width: 110, height: 16)
+                        }
+                        .padding(16)
+                    }
+                    .skeleton()
+                    .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))
+                    .listRowBackground(Color.clear)
+                    .listRowSeparator(.hidden)
+            }
+        }
+        .listStyle(.plain)
+        .scrollDisabled(true)
     }
 }

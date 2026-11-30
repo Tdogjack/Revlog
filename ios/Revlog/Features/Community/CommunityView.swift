@@ -7,6 +7,8 @@ final class FeedModel {
     private(set) var hasMore = false
     private(set) var isLoading = false
     private(set) var loadError: String?
+    // Until the first page arrives the feed shows placeholder posts, not "No posts".
+    private(set) var hasLoaded = false
     private var page = 1
 
     var sort = ""
@@ -24,6 +26,7 @@ final class FeedModel {
             let feed = try await fetch(page: 1)
             posts = feed.posts
             hasMore = feed.hasMore
+            hasLoaded = true
             loadError = nil
         } catch is CancellationError {
             return
@@ -130,8 +133,8 @@ struct CommunityView: View {
             } actions: {
                 Button("Try again") { Task { await model.load() } }
             }
-        } else if model.options == nil {
-            ProgressView()
+        } else if !model.hasLoaded {
+            FeedSkeleton()
         } else if model.posts.isEmpty {
             ContentUnavailableView {
                 Label(model.query.isEmpty ? "No posts yet" : "No posts found", systemImage: "person.3")
@@ -157,7 +160,7 @@ struct CommunityView: View {
                     }
                 }
                 if model.isLoading {
-                    ProgressView().frame(maxWidth: .infinity)
+                    PostCardSkeleton().skeleton()
                 }
             }
             .listStyle(.plain)

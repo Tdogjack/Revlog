@@ -36,12 +36,9 @@ struct BuildPostView: View {
                         Button("Cancel", role: .cancel) { dismiss() }
                     }
                     ToolbarItem(placement: .confirmationAction) {
-                        if isSaving {
-                            ProgressView()
-                        } else {
-                            Button(draft?.post == nil ? "Post" : "Save", role: .confirm) { Task { await save() } }
-                                .disabled(draft == nil || title.trimmed.isEmpty)
-                        }
+                        Button(draft?.post == nil ? "Post" : "Save", role: .confirm) { Task { await save() } }
+                            .disabled(draft == nil || title.trimmed.isEmpty)
+                            .busy(isSaving)
                     }
                 }
                 .task { await load() }
@@ -86,7 +83,7 @@ struct BuildPostView: View {
                 Button("Try again") { Task { await load() } }
             }
         } else {
-            ProgressView()
+            SkeletonForm(sections: 2, rows: 3)
         }
     }
 

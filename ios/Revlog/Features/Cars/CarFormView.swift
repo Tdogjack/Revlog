@@ -105,13 +105,7 @@ struct CarFormView: View {
             Button {
                 Task { await model.lookUpVin() }
             } label: {
-                HStack {
-                    Text("Look up VIN")
-                    if model.isLookingUp {
-                        Spacer()
-                        ProgressView()
-                    }
-                }
+                Text("Look up VIN").busy(model.isLookingUp)
             }
             .disabled(model.vin.trimmed.isEmpty || model.isLookingUp)
         } footer: {
@@ -279,19 +273,16 @@ struct CarFormView: View {
             }
         }
         ToolbarItem(placement: .confirmationAction) {
-            if model.isSaving {
-                ProgressView()
-            } else {
-                Button(model.isNew ? "Add" : "Save", role: .confirm) {
-                    Task {
-                        if let id = await model.save() {
-                            onDone(id)
-                            dismiss()
-                        }
+            Button(model.isNew ? "Add" : "Save", role: .confirm) {
+                Task {
+                    if let id = await model.save() {
+                        onDone(id)
+                        dismiss()
                     }
                 }
-                .disabled(!model.canSave)
             }
+            .disabled(!model.canSave)
+            .busy(model.isSaving)
         }
     }
 

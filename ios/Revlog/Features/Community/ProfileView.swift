@@ -77,7 +77,7 @@ struct ProfileView: View {
                 Button("Try again") { Task { await load() } }
             }
         } else {
-            ProgressView()
+            ProfileSkeleton()
         }
     }
 
@@ -120,5 +120,29 @@ struct ProfileView: View {
         } catch {
             if profile == nil { loadError = error.localizedDescription }
         }
+    }
+}
+
+// The avatar, name and first post in outline while a profile loads.
+private struct ProfileSkeleton: View {
+    var body: some View {
+        ThemedList {
+            Section {
+                HStack(spacing: 14) {
+                    Circle().fill(.quaternary).frame(width: 56, height: 56)
+                    VStack(alignment: .leading, spacing: 8) {
+                        SkeletonBlock(width: 140, height: 18)
+                        SkeletonBlock(width: 60)
+                    }
+                }
+                .skeleton()
+            }
+            Section {
+                PostCardSkeleton().skeleton()
+            } header: {
+                SkeletonBlock(width: 50, height: 10).skeleton()
+            }
+        }
+        .scrollDisabled(true)
     }
 }

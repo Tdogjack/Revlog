@@ -44,7 +44,7 @@ struct AccountView: View {
                     CommunityLinks(me: me)
                     settings(me)
                 } else {
-                    ProgressView().frame(maxWidth: .infinity)
+                    SkeletonSections(sections: 3, rows: 2)
                 }
                 Section("About") {
                     Link(destination: Config.siteURL.appending(path: "privacy")) {

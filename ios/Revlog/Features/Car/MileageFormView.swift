@@ -62,12 +62,9 @@ struct MileageFormView: View {
                     Button("Cancel", role: .cancel) { dismiss() }
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    if isSaving {
-                        ProgressView()
-                    } else {
-                        Button("Save", role: .confirm) { Task { await save() } }
-                            .disabled(miles.isEmpty)
-                    }
+                    Button("Save", role: .confirm) { Task { await save() } }
+                        .disabled(miles.isEmpty)
+                        .busy(isSaving)
                 }
             }
             .onAppear { focused = true }
