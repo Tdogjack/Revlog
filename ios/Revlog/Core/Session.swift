@@ -92,6 +92,8 @@ final class Session {
     }
 
     func signOut() async {
+        // So this phone stops getting the account's reminders.
+        await PushNotifications.shared.unregister()
         // The phone forgets the session even if the server can't be reached.
         let _: Empty? = try? await api.request("auth/signout", method: "POST", body: Empty())
         api.forget()

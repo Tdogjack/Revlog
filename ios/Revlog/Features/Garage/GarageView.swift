@@ -67,6 +67,15 @@ struct GarageView: View {
                 }
                 .task { await model.load() }
                 .refreshable { await model.load() }
+                .onChange(of: PushNotifications.shared.openCar, initial: true) { _, car in
+                    guard let car else { return }
+                    PushNotifications.shared.openCar = nil
+                    path = NavigationPath()
+                    if !car.isEmpty {
+                        let name = model.cars.first { $0.id == car }.map { $0.nickname ?? $0.name } ?? "Car"
+                        path.append(CarRoute(id: car, title: name))
+                    }
+                }
                 .sheet(isPresented: $addingCar) {
                     CarFormView(canUpload: session.me?.emailVerified ?? false) { id in
                         Task {
