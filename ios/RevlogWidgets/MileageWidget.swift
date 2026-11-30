@@ -7,7 +7,6 @@ struct MileageWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: "Mileage", provider: GarageProvider()) { entry in
             MileageView(snapshot: entry.snapshot)
-                .revlogWidgetStyle()
         }
         .configurationDisplayName("Mileage")
         .description("Your car's odometer at a glance.")
@@ -20,6 +19,11 @@ private struct MileageView: View {
     @Environment(\.widgetFamily) private var family
 
     var body: some View {
+        content.revlogWidgetStyle(photo: family == .systemSmall ? snapshot?.cars.first?.photoFile : nil)
+    }
+
+    @ViewBuilder
+    private var content: some View {
         if let snapshot, let first = snapshot.cars.first {
             if family == .systemSmall {
                 small(first)
@@ -56,11 +60,12 @@ private struct MileageView: View {
     }
 
     private func medium(_ cars: [WidgetSnapshot.Car]) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: 6) {
             WidgetHeading(text: "Mileage")
             ForEach(cars) { car in
                 Link(destination: WidgetLink.car(car.id)) {
-                    HStack(alignment: .firstTextBaseline) {
+                    HStack(spacing: 10) {
+                        CarThumbnail(file: car.photoFile)
                         Text(car.name)
                             .font(.subheadline.weight(.semibold))
                             .lineLimit(1)

@@ -9,6 +9,16 @@ nonisolated struct WidgetSnapshot: Codable, Equatable, Sendable {
         let name: String
         let mileage: Int
         let reminder: Reminder?
+        // A file in photoDirectory, named after the stored photo so a new photo gets a new name.
+        let photo: String?
+
+        /// Nil until the app has saved the file.
+        var photoFile: URL? {
+            guard let photo, let file = WidgetSnapshot.photoDirectory?.appending(path: photo),
+                  FileManager.default.fileExists(atPath: file.path())
+            else { return nil }
+            return file
+        }
     }
 
     nonisolated struct Reminder: Codable, Equatable, Sendable {
@@ -29,6 +39,12 @@ nonisolated struct WidgetSnapshot: Codable, Equatable, Sendable {
     }
 
     static let appGroup = "group.me.revlog.app"
+
+    // Small copies of the car photos, since a widget can't download them itself.
+    static var photoDirectory: URL? {
+        FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: appGroup)?
+            .appending(path: "WidgetPhotos", directoryHint: .isDirectory)
+    }
     private static let key = "widgetSnapshot"
 
     private static var defaults: UserDefaults? { UserDefaults(suiteName: appGroup) }
@@ -48,6 +64,7 @@ nonisolated struct WidgetSnapshot: Codable, Equatable, Sendable {
 
     static func clear() {
         defaults?.removeObject(forKey: key)
+        if let photoDirectory { try? FileManager.default.removeItem(at: photoDirectory) }
     }
 }
 
