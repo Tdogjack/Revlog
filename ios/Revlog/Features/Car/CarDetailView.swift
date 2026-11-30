@@ -5,6 +5,12 @@ struct CarRoute: Hashable {
     let id: String
     // Shown while the car loads, from what the garage list already has.
     let title: String
+    // A form to open once the car loads, like setup's "Log a service".
+    var start: CarStart? = nil
+}
+
+enum CarStart: Hashable {
+    case service, mod, importHistory, build
 }
 
 @Observable
@@ -149,6 +155,7 @@ struct CarDetailView: View {
     @State private var heroItem: PhotosPickerItem?
     @State private var sharedPDF: SharedFile?
     @State private var tab: CarTab = .overview
+    @State private var startOpened = false
     @Environment(\.dismiss) private var dismiss
 
     init(route: CarRoute, path: Binding<NavigationPath> = .constant(NavigationPath())) {
@@ -184,7 +191,10 @@ struct CarDetailView: View {
                     }
                 }
             }
-            .task { await model.load() }
+            .task {
+                await model.load()
+                openStart()
+            }
             .refreshable { await model.load() }
             .sheet(item: $sheet) { sheet in
                 if let car = model.car {
@@ -210,6 +220,17 @@ struct CarDetailView: View {
             } message: {
                 Text(model.problem ?? "")
             }
+    }
+
+    private func openStart() {
+        guard let start = route.start, !startOpened, model.car != nil else { return }
+        startOpened = true
+        switch start {
+        case .service: sheet = .logService(reminder: nil)
+        case .mod: sheet = .addMod
+        case .importHistory: sheet = .importHistory
+        case .build: sheet = .build
+        }
     }
 
     // Opens what a mileage graph entry is about.
