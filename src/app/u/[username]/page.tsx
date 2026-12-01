@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { Avatar } from "@/components/avatar";
 import { getUser } from "@/lib/auth";
-import { listPosts } from "@/lib/community";
+import { avatarUrl, listPosts } from "@/lib/community";
 import { isBlockedBy, isModerator, isSuspended } from "@/lib/moderation";
 import { getProfileByUsername } from "@/lib/profiles";
 import { normalizeUsername } from "@/lib/username-rules";
@@ -49,9 +50,18 @@ async function ProfilePosts({ params }: Pick<PageProps<"/u/[username]">, "params
   ]);
   const heading = (
     <div className="flex items-center justify-between gap-3">
-      <h1 className="min-w-0 font-display text-4xl font-semibold break-words">
-        @{profile.username}
-      </h1>
+      <div className="flex min-w-0 items-center gap-4">
+        <Avatar
+          // Someone you blocked keeps the plain letter.
+          src={blocked && !moderator ? null : avatarUrl(profile.avatarPath)}
+          name={profile.username}
+          className="h-16 w-16"
+          text="text-2xl"
+        />
+        <h1 className="min-w-0 font-display text-4xl font-semibold break-words">
+          @{profile.username}
+        </h1>
+      </div>
       {!isOwn && (!blocked || moderator) && (
         <ContentMenu
           kind="user"

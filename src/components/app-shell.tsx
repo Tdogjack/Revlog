@@ -3,8 +3,10 @@ import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { signOut } from "@/app/(auth)/actions";
 import { Brand, DesktopNav, TabBar, TopBar, type NavItem } from "@/components/site-chrome";
+import { Avatar } from "@/components/avatar";
 import { SiteFooter } from "@/components/site-footer";
 import { getUser } from "@/lib/auth";
+import { avatarUrl } from "@/lib/community";
 import { getProfile } from "@/lib/profiles";
 
 const NAV: NavItem[] = [
@@ -68,7 +70,8 @@ async function AccountMenu() {
 
   return (
     <div className="flex min-w-0 shrink-0 items-center gap-x-1">
-      <Link href={`/u/${profile.username}`} className="nav-link max-w-40">
+      <Link href={`/u/${profile.username}`} className="nav-link max-w-40 gap-2">
+        <Avatar src={avatarUrl(profile.avatarPath)} name={profile.username} className="h-6 w-6" text="text-[0.65rem]" />
         <span className="truncate">@{profile.username}</span>
       </Link>
       <Link href="/garage/settings" className="nav-link hidden md:inline-flex">

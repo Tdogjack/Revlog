@@ -12,6 +12,8 @@ nonisolated struct FeedPost: Codable, Identifiable, Hashable, Sendable {
     let id: String
     let userId: String
     let username: String
+    // Null shows the username's first letter.
+    let avatarUrl: URL?
     let tag: String
     let tagLabel: String
     let title: String
@@ -35,6 +37,7 @@ nonisolated struct PostComment: Codable, Identifiable, Hashable, Sendable {
     let id: String
     let userId: String
     let username: String
+    let avatarUrl: URL?
     let body: String
     let createdAt: String
 
@@ -72,6 +75,7 @@ nonisolated struct Feed: Codable, Sendable {
 nonisolated struct CommunityProfile: Codable, Sendable {
     let userId: String
     let username: String
+    let avatarUrl: URL?
     let isOwn: Bool
     let blocked: Bool
     let suspended: Bool

@@ -40,6 +40,7 @@ vi.mock("@/db", () => ({
 vi.mock("@/lib/community", () => ({
   FEATURED_BUILD_TAG: "featured-build",
   FEED_PAGE: 20,
+  avatarUrl: (path: string | null) => (path ? `https://cdn.test/${path}` : null),
   addComment: mocks.addComment,
   addPostPhoto: vi.fn(),
   countRecentComments: mocks.countRecentComments,

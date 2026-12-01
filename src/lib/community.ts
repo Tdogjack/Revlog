@@ -47,6 +47,9 @@ export function communityPhotoUrl(path: string) {
 // don't have one; the page falls back to the full photo if it fails to load.
 export const communityThumbUrl = (path: string) => communityPhotoUrl(thumbPathOf(path));
 
+// A profile picture's link, or null to show the username's first letter.
+export const avatarUrl = (path: string | null) => (path ? communityPhotoUrl(path) : null);
+
 const postFields = {
   id: posts.id,
   userId: posts.userId,
@@ -60,6 +63,7 @@ const postFields = {
   modId: posts.modId,
   showParts: posts.showParts,
   username: profiles.username,
+  avatarPath: profiles.avatarPath,
   year: vehicles.year,
   make: vehicles.make,
   model: vehicles.model,
@@ -106,6 +110,7 @@ function visibleTo(
 
 type PostRow = Awaited<ReturnType<typeof selectPosts>>[number];
 export type FeedPost = PostRow & {
+  avatarUrl: string | null;
   photos: { id: string; url: string; thumbUrl: string }[];
   likeCount: number;
   commentCount: number;
@@ -156,6 +161,7 @@ async function withExtras(rows: PostRow[], viewerId?: string): Promise<FeedPost[
   ]);
   return rows.map((r) => ({
     ...r,
+    avatarUrl: avatarUrl(r.avatarPath),
     photos: photoRows
       .filter((p) => p.postId === r.id)
       .map((p) => ({
@@ -675,14 +681,15 @@ export async function setLike(userId: string, postId: string, liked: boolean) {
 export type PostComment = Awaited<ReturnType<typeof listComments>>[number];
 
 // Oldest first, so a thread reads top to bottom.
-export function listComments(postId: string, viewerId?: string, moderator = false) {
-  return db
+export async function listComments(postId: string, viewerId?: string, moderator = false) {
+  const rows = await db
     .select({
       id: postComments.id,
       userId: postComments.userId,
       body: postComments.body,
       createdAt: postComments.createdAt,
       username: profiles.username,
+      avatarPath: profiles.avatarPath,
     })
     .from(postComments)
     .innerJoin(profiles, eq(profiles.userId, postComments.userId))
@@ -695,6 +702,7 @@ export function listComments(postId: string, viewerId?: string, moderator = fals
           ),
     )
     .orderBy(asc(postComments.createdAt));
+  return rows.map(({ avatarPath, ...c }) => ({ ...c, avatarUrl: avatarUrl(avatarPath) }));
 }
 
 export async function addComment(userId: string, postId: string, body: string) {

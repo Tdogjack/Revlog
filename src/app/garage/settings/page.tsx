@@ -7,13 +7,16 @@ import { requireUser } from "@/lib/auth";
 import { hasAiConsent } from "@/lib/ai-consent";
 import { getEmailSettings } from "@/lib/email-settings";
 import { isEmailVerified } from "@/lib/email-verification";
+import { avatarUrl } from "@/lib/community";
 import { countOpenReports, isModerator, listBlockedUsers } from "@/lib/moderation";
+import { getProfile } from "@/lib/profiles";
 import { unblockAccount } from "../../community/actions";
 import { deleteAccount, resendConfirmation, saveEmailSettings, sendTestEmail } from "./actions";
 import {
   AiScanToggle,
   DeleteAccountForm,
   EmailSettingsForm,
+  ProfilePictureForm,
   ResendConfirmationForm,
 } from "./settings-forms";
 
@@ -41,7 +44,8 @@ export default function SettingsPage() {
 async function SettingsSections() {
   const user = await requireUser();
   const moderator = isModerator(user.id);
-  const [settings, verified, aiAllowed, blocked, openReports] = await Promise.all([
+  const [profile, settings, verified, aiAllowed, blocked, openReports] = await Promise.all([
+    getProfile(user.id),
     getEmailSettings(user.id),
     isEmailVerified(user.id),
     hasAiConsent(user.id),
@@ -51,6 +55,16 @@ async function SettingsSections() {
 
   return (
     <div className="mt-8 space-y-8">
+      {profile && (
+        <Group title="Profile">
+          <ProfilePictureForm
+            username={profile.username}
+            avatarUrl={avatarUrl(profile.avatarPath)}
+            canUpload={verified}
+          />
+        </Group>
+      )}
+
       <Group title="Account">
         <p className="text-sm text-steel">{user.email}</p>
         {verified ? (

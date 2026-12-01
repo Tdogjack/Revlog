@@ -34,7 +34,7 @@ struct PostCard: View {
 
     private var header: some View {
         HStack(spacing: 8) {
-            Avatar(name: post.username, size: 28)
+            Avatar(name: post.username, url: post.avatarUrl, size: 28)
             Text("@\(post.username)").font(.subheadline.weight(.semibold))
             if let created = post.created {
                 Text("·").foregroundStyle(.secondary)

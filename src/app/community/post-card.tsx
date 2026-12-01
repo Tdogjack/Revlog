@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { MessageCircle } from "lucide-react";
+import { Avatar } from "@/components/avatar";
 import { PhotoGallery } from "@/components/photo-strip";
 import type { FeedPost } from "@/lib/community";
 import { modCategoryLabel } from "@/lib/mod-categories";
@@ -50,7 +51,11 @@ export function PostCard({
     <article className="rounded-2xl border border-graphite bg-panel p-5 sm:p-6">
       <div className="flex items-start gap-2">
         <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1 text-sm text-steel">
-          <Link href={`/u/${post.username}`} className="font-semibold text-chalk hover:text-redline">
+          <Link
+            href={`/u/${post.username}`}
+            className="flex items-center gap-2 font-semibold text-chalk hover:text-redline"
+          >
+            <Avatar src={post.avatarUrl} name={post.username} />
             @{post.username}
           </Link>
           <span aria-hidden>·</span>

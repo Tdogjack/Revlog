@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useActionState } from "react";
 import { Trash2 } from "lucide-react";
+import { Avatar } from "@/components/avatar";
 import type { PostComment } from "@/lib/community";
 import { ContentMenu } from "./content-menu";
 import { postComment, removeComment, type CommentFormState } from "./actions";
@@ -69,8 +70,9 @@ export function Comments({
               <div className="flex items-center gap-2 text-xs text-steel">
                 <Link
                   href={`/u/${c.username}`}
-                  className="font-semibold text-chalk hover:text-redline"
+                  className="flex items-center gap-2 font-semibold text-chalk hover:text-redline"
                 >
+                  <Avatar src={c.avatarUrl} name={c.username} className="h-6 w-6" text="text-[0.65rem]" />
                   @{c.username}
                 </Link>
                 <span aria-hidden>·</span>
