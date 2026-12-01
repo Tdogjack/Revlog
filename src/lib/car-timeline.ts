@@ -3,7 +3,7 @@ import { dueLimits, type ReminderInput } from "@/lib/reminders";
 
 type TimelineSource = {
   currentMileage: number;
-  readings: { readOn: string; mileage: number }[];
+  readings: { id: string; readOn: string; mileage: number }[];
   records: { id: string; title: string; servicedOn: string; mileage: number | null }[];
   mods: {
     id: string;
@@ -15,7 +15,7 @@ type TimelineSource = {
   }[];
   reminders: (ReminderInput & { id: string; task: string })[];
   // Where each entry opens, which differs between the website and the app.
-  href: (kind: "service" | "mod" | "reminder", id: string) => string;
+  href: (kind: "service" | "mod" | "reminder" | "reading", id: string) => string;
 };
 
 // A car's odometer history for the mileage graph, on the website and in the app.
@@ -30,11 +30,12 @@ export function carTimeline({
   return buildMileageTimeline(
     [
       ...readings.map((r) => ({
-        key: `reading-${r.readOn}`,
+        key: `reading-${r.id}`,
         kind: "reading" as const,
         date: r.readOn,
         mileage: r.mileage,
         label: "Odometer updated",
+        href: href("reading", r.id),
       })),
       ...records.map((r) => ({
         key: `service-${r.id}`,
