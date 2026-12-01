@@ -3,7 +3,7 @@ import SwiftUI
 
 // The odometer over time, like the website's graph: tap a marker to see what
 // was done there, tap or press and drag the line to read any date, and narrow
-// it by time.
+// it by time or by kind.
 struct MileageSection: View {
     let timeline: CarTimeline
     let onOpen: (TimelineEntry) -> Void
@@ -12,6 +12,8 @@ struct MileageSection: View {
     @State private var selectedKey: String?
     @State private var readTime: Double?
     @State private var showingList = false
+    // Kinds turned off in the legend.
+    @State private var hiddenKinds: Set<String> = []
     @State private var plotSize = CGSize(width: 300, height: 200)
 
     private static let day = 86_400_000.0
@@ -63,7 +65,9 @@ struct MileageSection: View {
         return Self.mileageTicks(min: values.min() ?? 0, max: values.max() ?? 100)
     }
 
-    private var visibleEvents: [TimelineEntry] { timeline.events.filter { $0.t >= start } }
+    private var visibleEvents: [TimelineEntry] {
+        timeline.events.filter { $0.t >= start && !hiddenKinds.contains($0.kind) }
+    }
 
     // Left-to-right merge, in screen distance, of markers too close to tap apart.
     private var clusters: [Cluster] {
@@ -246,16 +250,8 @@ struct MileageSection: View {
                     .onAppear { updatePlotSize(proxy) }
                     .onChange(of: geometry.size) { updatePlotSize(proxy) }
                     .gesture(SpatialTapGesture().onEnded { tap($0.location, proxy: proxy, geometry: geometry) })
-                    // Press and hold, then drag, so the page still scrolls normally.
-                    .gesture(
-                        LongPressGesture(minimumDuration: 0.25)
-                            .sequenced(before: DragGesture(minimumDistance: 0))
-                            .onChanged { value in
-                                if case .second(true, let drag?) = value {
-                                    read(at: drag.location, proxy: proxy, geometry: geometry)
-                                }
-                            }
-                    )
+                    // Press and hold, then drag, so a swipe still scrolls the page.
+                    .gesture(PressAndDrag { read(at: $0, proxy: proxy, geometry: geometry) })
             }
         }
         .sensoryFeedback(.selection, trigger: selectedKey)
@@ -263,17 +259,40 @@ struct MileageSection: View {
         .accessibilityHint("Tap Show as a list for every entry.")
     }
 
+    // Tap a kind to hide its markers, and again to bring them back.
     private var legend: some View {
-        HStack(spacing: 14) {
+        HStack(spacing: 4) {
             ForEach(kinds, id: \.kind) { item in
-                HStack(spacing: 5) {
-                    MarkerShape(kind: item.kind, overdue: false, active: false)
-                        .scaleEffect(0.8)
-                    Text(item.label).font(.caption).foregroundStyle(.secondary)
+                let shown = !hiddenKinds.contains(item.kind)
+                Button {
+                    withAnimation(.snappy) {
+                        if shown { hiddenKinds.insert(item.kind) } else { hiddenKinds.remove(item.kind) }
+                    }
+                    clearSelection()
+                } label: {
+                    HStack(spacing: 5) {
+                        MarkerShape(kind: item.kind, overdue: false, active: false)
+                            .scaleEffect(0.8)
+                        Text(item.label)
+                            .font(.caption)
+                            .strikethrough(!shown)
+                    }
+                    // Gray like before, not the button tint.
+                    .foregroundStyle(Color.secondary)
+                    .opacity(shown ? 1 : 0.4)
+                    .padding(.horizontal, 5)
+                    .frame(minHeight: 44)
+                    .contentShape(.rect)
                 }
+                // Borderless, or the row treats a tap anywhere as every button at once.
+                .buttonStyle(.borderless)
+                .accessibilityLabel(item.label)
+                .accessibilityValue(shown ? "Shown" : "Hidden")
+                .accessibilityHint(shown ? "Hides these on the graph." : "Shows these on the graph.")
             }
         }
-        .accessibilityHidden(true)
+        .padding(.horizontal, -5)
+        .sensoryFeedback(.selection, trigger: hiddenKinds)
     }
 
     // MARK: Interaction
@@ -344,6 +363,26 @@ struct MileageSection: View {
         let lo = floor(min / step) * step
         let hi = ceil(max / step) * step
         return Array(stride(from: lo, through: hi + step / 2, by: step))
+    }
+}
+
+// UIKit's long press rather than SwiftUI's long press then drag: SwiftUI's
+// claims every touch on the graph, so swiping over it didn't scroll the page.
+// This one only starts after a still hold, and a swipe goes to the page.
+private struct PressAndDrag: UIGestureRecognizerRepresentable {
+    let onChange: (CGPoint) -> Void
+
+    func makeUIGestureRecognizer(context: Context) -> UILongPressGestureRecognizer {
+        let recognizer = UILongPressGestureRecognizer()
+        recognizer.minimumPressDuration = 0.25
+        return recognizer
+    }
+
+    func handleUIGestureRecognizerAction(_ recognizer: UILongPressGestureRecognizer, context: Context) {
+        switch recognizer.state {
+        case .began, .changed: onChange(context.converter.localLocation)
+        default: break
+        }
     }
 }
 
