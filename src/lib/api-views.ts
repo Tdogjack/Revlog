@@ -192,7 +192,7 @@ export async function carView(
       mods,
       reminders: ranked.map(({ reminder }) => reminder),
       href: (kind, itemId) =>
-        `/car/${car.id}/${{ service: "service", mod: "mods", reminder: "reminders" }[kind]}/${itemId}`,
+        `/car/${car.id}/${{ service: "service", mod: "mods", reminder: "reminders", reading: "mileage" }[kind]}/${itemId}`,
     }),
     photos: gallery.flatMap((p) => {
       const url = urls.get(p.storagePath);

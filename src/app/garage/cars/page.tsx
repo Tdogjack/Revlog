@@ -79,7 +79,7 @@ async function VehicleList() {
           ...readings
             .filter((r) => r.vehicleId === car.id)
             .map((r) => ({
-              key: `reading-${r.readOn}`,
+              key: `reading-${r.id}`,
               kind: "reading" as const,
               date: r.readOn,
               mileage: r.mileage,

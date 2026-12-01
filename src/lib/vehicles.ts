@@ -1,9 +1,9 @@
 import "server-only";
 import { cache } from "react";
-import { and, desc, eq, sql } from "drizzle-orm";
+import { and, desc, eq, max, ne, sql } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/db";
-import { mileageReadings, reminders, vehicles } from "@/db/schema";
+import { mileageReadings, reminders, serviceRecords, vehicles } from "@/db/schema";
 import type { PlanItem } from "@/lib/service-plan";
 
 // The database connection bypasses row-level security, so every query here
@@ -254,6 +254,7 @@ export async function setVehicleMileage(
 export function listMileageReadings(userId: string, vehicleId?: string) {
   return db
     .select({
+      id: mileageReadings.id,
       vehicleId: mileageReadings.vehicleId,
       readOn: mileageReadings.readOn,
       mileage: mileageReadings.mileage,
@@ -264,6 +265,125 @@ export function listMileageReadings(userId: string, vehicleId?: string) {
         ? and(eq(mileageReadings.userId, userId), eq(mileageReadings.vehicleId, vehicleId))
         : eq(mileageReadings.userId, userId),
     );
+}
+
+export const readingInput = z.object({
+  readOn: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/, "Pick the date of the reading.")
+    .refine((d) => !Number.isNaN(Date.parse(d)), "Pick the date of the reading."),
+  mileage: mileageInput,
+});
+export type ReadingInput = z.infer<typeof readingInput>;
+
+export async function getMileageReading(userId: string, vehicleId: string, readingId: string) {
+  if (!uuidPattern.test(readingId)) return null;
+  const [reading] = await db
+    .select({ id: mileageReadings.id, readOn: mileageReadings.readOn, mileage: mileageReadings.mileage })
+    .from(mileageReadings)
+    .where(
+      and(
+        eq(mileageReadings.id, readingId),
+        eq(mileageReadings.vehicleId, vehicleId),
+        eq(mileageReadings.userId, userId),
+      ),
+    )
+    .limit(1);
+  return reading ?? null;
+}
+
+export type ReadingChange = "saved" | "missing" | "taken";
+
+// Corrects a reading's date or mileage. The car's odometer follows when this
+// reading set it, or when the corrected number is higher.
+export async function editMileageReading(
+  userId: string,
+  vehicleId: string,
+  readingId: string,
+  input: ReadingInput,
+): Promise<ReadingChange> {
+  if (!uuidPattern.test(readingId)) return "missing";
+  return db.transaction(async (tx) => {
+    const found = await readingWithCar(tx, userId, vehicleId, readingId);
+    if (!found) return "missing";
+    // One reading per day; another one already on that date would collide.
+    const [clash] = await tx
+      .select({ id: mileageReadings.id })
+      .from(mileageReadings)
+      .where(
+        and(
+          eq(mileageReadings.vehicleId, vehicleId),
+          eq(mileageReadings.readOn, input.readOn),
+          ne(mileageReadings.id, readingId),
+        ),
+      )
+      .limit(1);
+    if (clash) return "taken";
+    await tx
+      .update(mileageReadings)
+      .set({ readOn: input.readOn, mileage: input.mileage, updatedAt: new Date() })
+      .where(eq(mileageReadings.id, readingId));
+    if (input.mileage > found.currentMileage) {
+      await setOdometer(tx, userId, vehicleId, input.mileage);
+    } else if (found.mileage === found.currentMileage) {
+      await resyncOdometer(tx, userId, vehicleId);
+    }
+    return "saved";
+  });
+}
+
+// Removes a reading. If it was what set the car's odometer, the odometer falls
+// back to the newest reading left.
+export async function deleteMileageReading(userId: string, vehicleId: string, readingId: string) {
+  if (!uuidPattern.test(readingId)) return false;
+  return db.transaction(async (tx) => {
+    const found = await readingWithCar(tx, userId, vehicleId, readingId);
+    if (!found) return false;
+    await tx.delete(mileageReadings).where(eq(mileageReadings.id, readingId));
+    if (found.mileage === found.currentMileage) await resyncOdometer(tx, userId, vehicleId);
+    return true;
+  });
+}
+
+async function readingWithCar(tx: Tx, userId: string, vehicleId: string, readingId: string) {
+  const [found] = await tx
+    .select({ mileage: mileageReadings.mileage, currentMileage: vehicles.currentMileage })
+    .from(mileageReadings)
+    .innerJoin(vehicles, eq(vehicles.id, mileageReadings.vehicleId))
+    .where(
+      and(
+        eq(mileageReadings.id, readingId),
+        eq(mileageReadings.vehicleId, vehicleId),
+        eq(mileageReadings.userId, userId),
+        eq(vehicles.userId, userId),
+      ),
+    )
+    .limit(1);
+  return found ?? null;
+}
+
+function setOdometer(tx: Tx, userId: string, vehicleId: string, currentMileage: number) {
+  return tx
+    .update(vehicles)
+    .set({ currentMileage })
+    .where(and(eq(vehicles.id, vehicleId), eq(vehicles.userId, userId)));
+}
+
+// The odometer becomes the newest reading, but never less than a logged service's
+// mileage. With nothing left to go on it stays as it is.
+async function resyncOdometer(tx: Tx, userId: string, vehicleId: string) {
+  const [newest] = await tx
+    .select({ mileage: mileageReadings.mileage })
+    .from(mileageReadings)
+    .where(and(eq(mileageReadings.vehicleId, vehicleId), eq(mileageReadings.userId, userId)))
+    .orderBy(desc(mileageReadings.readOn))
+    .limit(1);
+  const [serviced] = await tx
+    .select({ mileage: max(serviceRecords.mileage) })
+    .from(serviceRecords)
+    .where(and(eq(serviceRecords.vehicleId, vehicleId), eq(serviceRecords.userId, userId)));
+  const candidates = [newest?.mileage, serviced?.mileage].filter((m): m is number => m != null);
+  if (candidates.length > 0) await setOdometer(tx, userId, vehicleId, Math.max(...candidates));
 }
 
 // Returns the previous photo path so the caller can delete the old file.

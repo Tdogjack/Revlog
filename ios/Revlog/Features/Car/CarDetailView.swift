@@ -123,6 +123,7 @@ private enum CarSheet: Identifiable {
     case editMod(CarMod)
     case reminder(CarReminder?)
     case mileage
+    case editReading(MileageReading)
     case editCar
     case build
     case shareMod(CarMod)
@@ -136,6 +137,7 @@ private enum CarSheet: Identifiable {
         case .editMod(let mod): "mod-\(mod.id)"
         case .reminder(let reminder): "reminder-\(reminder?.id ?? "new")"
         case .mileage: "mileage"
+        case .editReading(let reading): "reading-\(reading.id)"
         case .editCar: "car"
         case .build: "build"
         case .importHistory: "import"
@@ -243,6 +245,8 @@ struct CarDetailView: View {
             if let mod = car.mods.first(where: { $0.id == target.id }) { sheet = .editMod(mod) }
         case "reminders":
             if let reminder = car.reminders.first(where: { $0.id == target.id }) { sheet = .reminder(reminder) }
+        case "mileage":
+            if let reading = MileageReading(entry) { sheet = .editReading(reading) }
         default:
             break
         }
@@ -324,6 +328,8 @@ struct CarDetailView: View {
             )
         case .mileage:
             MileageFormView(carId: car.id, currentMileage: miles, onSaved: didSave)
+        case .editReading(let reading):
+            MileageFormView(carId: car.id, currentMileage: miles, reading: reading, onSaved: didSave)
         case .importHistory:
             HistoryImportView(car: car, onSaved: didSave)
         case .build:

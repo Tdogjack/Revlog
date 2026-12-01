@@ -3,7 +3,7 @@ import { carTimeline } from "@/lib/car-timeline";
 
 const base = {
   currentMileage: 12000,
-  readings: [{ readOn: "2026-01-01", mileage: 10000 }],
+  readings: [{ id: "read", readOn: "2026-01-01", mileage: 10000 }],
   records: [{ id: "rec", title: "Oil change", servicedOn: "2026-03-01", mileage: 11000 }],
   mods: [
     {
@@ -32,6 +32,7 @@ describe("a car's mileage timeline", () => {
     const events = carTimeline(base)?.events ?? [];
     expect(events.find((e) => e.kind === "service")?.href).toBe("/service/rec");
     expect(events.find((e) => e.kind === "mod")?.href).toBe("/mod/on");
+    expect(events.find((e) => e.kind === "reading")?.href).toBe("/reading/read");
   });
 
   it("names a mod with its brand and leaves out planned ones", () => {

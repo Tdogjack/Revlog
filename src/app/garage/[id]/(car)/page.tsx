@@ -59,7 +59,7 @@ async function Overview({ params }: Pick<PageProps<"/garage/[id]">, "params">) {
     mods: carMods,
     reminders: reminders.map(({ reminder }) => reminder),
     href: (kind, itemId) =>
-      `${base}/${{ service: "service", mod: "mods", reminder: "reminders" }[kind]}/${itemId}/edit`,
+      `${base}/${{ service: "service", mod: "mods", reminder: "reminders", reading: "mileage" }[kind]}/${itemId}/edit`,
   });
 
   // Services and mods together, newest first.
