@@ -76,6 +76,16 @@ struct PostComposerView: View {
         return sorted.map(\.asPostPhoto)
     }
 
+    // Parts the post can link to, as the website counts them: the chosen mod's
+    // parts, or the parts of every installed mod. Nil until the car loads.
+    private var shareableParts: [CarPart]? {
+        guard let car else { return nil }
+        let mods = modId.isEmpty ? car.mods.filter { $0.status == .installed } : car.mods.filter { $0.id == modId }
+        return mods.flatMap(\.parts)
+    }
+
+    private var partScope: String { modId.isEmpty ? "your installed mods" : "this mod" }
+
     var body: some View {
         NavigationStack {
             content
@@ -126,10 +136,8 @@ struct PostComposerView: View {
                             }
                         }
                     }
-                    if !modId.isEmpty {
-                        Toggle("Share the parts list", isOn: $showParts)
-                    }
                 }
+                partLinksSection
                 Section {
                     TextField("Title", text: $title)
                     TextField("What's new? (optional)", text: $text, axis: .vertical)
@@ -158,6 +166,23 @@ struct PostComposerView: View {
             )
         } else {
             SkeletonForm(sections: 2, rows: 3)
+        }
+    }
+
+    private var partLinksSection: some View {
+        let count = shareableParts?.count
+        return Section {
+            Toggle("Include part links", isOn: $showParts)
+                .disabled((count ?? 0) == 0)
+        } footer: {
+            if let count {
+                Text(count == 0
+                    ? "No parts on \(partScope) yet. Add parts with links on the car's page to share them."
+                    : "Lists \(count) \(count == 1 ? "part" : "parts") from \(partScope) with their links and current prices. Stays up to date as you edit them.")
+            }
+        }
+        .onChange(of: count) { _, count in
+            if count == 0 { showParts = false }
         }
     }
 
