@@ -61,6 +61,7 @@ struct ProfileView: View {
                                     NavigationLink(value: PostRoute.post(post.id)) { EmptyView() }
                                         .opacity(0)
                                 }
+                                .postCardRow()
                         }
                     }
                 } else if !profile.blocked {

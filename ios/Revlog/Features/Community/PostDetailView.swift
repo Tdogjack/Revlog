@@ -290,7 +290,7 @@ struct PostDetailView: View {
         let mine = post.userId == session.me?.id
         let target = ReportTarget(kind: "post", id: post.id, userId: post.userId, username: post.username)
         Menu("More", systemImage: "ellipsis") {
-            if let url = URL(string: "\(Config.siteURL.absoluteString)/community/\(post.id)") {
+            if let url = post.shareURL {
                 ShareLink(item: url) { Label("Share", systemImage: "square.and.arrow.up") }
             }
             if mine {

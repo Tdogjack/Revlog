@@ -73,3 +73,10 @@ enum PostRoute: Hashable {
     case post(String)
     case profile(String)
 }
+
+extension FeedPost {
+    // The post's page on the website, to send to someone.
+    var shareURL: URL? {
+        URL(string: "\(Config.siteURL.absoluteString)/community/\(id)")
+    }
+}
