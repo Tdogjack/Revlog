@@ -18,7 +18,7 @@ nonisolated struct Me: Codable, Sendable {
     let email: String?
     let username: String?
     let emailVerified: Bool
-    let aiConsent: Bool
+    var aiConsent: Bool
     let moderator: Bool
 }
 

@@ -153,16 +153,22 @@ struct PostCardSkeleton: View {
                 Spacer(minLength: 0)
                 SkeletonBlock(width: 52, height: 20, cornerRadius: 10)
             }
-            RoundedRectangle(cornerRadius: 12, style: .continuous)
-                .fill(.quaternary)
-                .aspectRatio(4 / 3, contentMode: .fit)
             VStack(alignment: .leading, spacing: 6) {
-                SkeletonBlock(width: 200, height: 16)
+                SkeletonBlock(width: 220, height: 18)
                 SkeletonBlock(width: 140, height: 12)
             }
-            SkeletonBlock(width: 90, height: 12)
+            RoundedRectangle(cornerRadius: 16, style: .continuous)
+                .fill(.quaternary)
+                .aspectRatio(4 / 3, contentMode: .fit)
+            HStack(spacing: 8) {
+                SkeletonBlock(width: 64, height: 34, cornerRadius: 17)
+                SkeletonBlock(width: 64, height: 34, cornerRadius: 17)
+                Spacer(minLength: 0)
+                SkeletonBlock(width: 44, height: 34, cornerRadius: 17)
+            }
         }
-        .padding(.vertical, 6)
+        .padding(.horizontal, 16)
+        .padding(.vertical, 12)
     }
 }
 
@@ -172,7 +178,7 @@ struct FeedSkeleton: View {
 
     var body: some View {
         ThemedList(rows: .page) {
-            ForEach(0..<count, id: \.self) { _ in PostCardSkeleton().skeleton() }
+            ForEach(0..<count, id: \.self) { _ in PostCardSkeleton().skeleton().postCardRow() }
         }
         .listStyle(.plain)
     }

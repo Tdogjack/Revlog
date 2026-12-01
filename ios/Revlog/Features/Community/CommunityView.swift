@@ -48,6 +48,30 @@ final class FeedModel {
         } catch {}
     }
 
+    var problem: String?
+
+    func toggleLike(_ postId: String) async {
+        guard let index = posts.firstIndex(where: { $0.id == postId }) else { return }
+        let next = !posts[index].liked
+        // Show it right away; put it back if the server says no.
+        adjustLike(postId, liked: next)
+        do {
+            let result = try await CommunityActions.like(postId, liked: next)
+            if let count = result.likeCount, let index = posts.firstIndex(where: { $0.id == postId }) {
+                posts[index].likeCount = count
+            }
+        } catch {
+            adjustLike(postId, liked: !next)
+            problem = error.localizedDescription
+        }
+    }
+
+    private func adjustLike(_ postId: String, liked: Bool) {
+        guard let index = posts.firstIndex(where: { $0.id == postId }), posts[index].liked != liked else { return }
+        posts[index].liked = liked
+        posts[index].likeCount += liked ? 1 : -1
+    }
+
     func replace(_ post: FeedPost) {
         if let index = posts.firstIndex(where: { $0.id == post.id }) { posts[index] = post }
     }
@@ -96,6 +120,11 @@ struct CommunityView: View {
                     ToolbarItem(placement: .primaryAction) {
                         Button("New post", systemImage: "square.and.pencil") { composing = true }
                     }
+                }
+                .alert("That didn't work", isPresented: Binding(get: { model.problem != nil }, set: { if !$0 { model.problem = nil } })) {
+                    Button("OK", role: .cancel) {}
+                } message: {
+                    Text(model.problem ?? "")
                 }
                 .task { await model.load() }
                 .refreshable { await model.load() }
@@ -149,18 +178,21 @@ struct CommunityView: View {
         } else {
             ThemedList(rows: .page) {
                 ForEach(model.posts) { post in
-                    PostCard(post: post)
-                        // A hidden link opens the post, so the card runs edge to edge with no chevron.
-                        .background {
-                            NavigationLink(value: PostRoute.post(post.id)) { EmptyView() }
-                                .opacity(0)
-                        }
+                    PostCard(post: post) {
+                        Task { await model.toggleLike(post.id) }
+                    }
+                    // A hidden link opens the post, so the card runs edge to edge with no chevron.
+                    .background {
+                        NavigationLink(value: PostRoute.post(post.id)) { EmptyView() }
+                            .opacity(0)
+                    }
+                    .postCardRow()
                     .task {
                         if post.id == model.posts.last?.id { await model.loadMore() }
                     }
                 }
                 if model.isLoading {
-                    PostCardSkeleton().skeleton()
+                    PostCardSkeleton().skeleton().postCardRow()
                 }
             }
             .listStyle(.plain)

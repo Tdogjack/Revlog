@@ -66,13 +66,12 @@ struct GarageView: View {
                 }
                 .navigationDestination(for: GarageRoute.self) { _ in CostsView() }
                 .communityDestinations()
-                // With cars, the title and buttons share one line at the top instead.
-                .toolbarVisibility(model.cars.isEmpty ? .automatic : .hidden, for: .navigationBar)
                 .toolbar {
-                    if model.cars.isEmpty {
-                        ToolbarItem(placement: .primaryAction) {
-                            Button("Add car", systemImage: "plus") { addingCar = true }
+                    ToolbarItemGroup(placement: .primaryAction) {
+                        if !model.cars.isEmpty {
+                            Button("Costs", systemImage: "chart.bar") { path.append(GarageRoute.costs) }
                         }
+                        Button("Add car", systemImage: "plus") { addingCar = true }
                     }
                 }
                 .refreshable { await model.load() }
@@ -113,29 +112,6 @@ struct GarageView: View {
         }
     }
 
-    private var header: some View {
-        HStack {
-            Text("Garage")
-                .font(.largeTitle.bold())
-                .accessibilityAddTraits(.isHeader)
-            Spacer()
-            GlassEffectContainer {
-                HStack(spacing: 0) {
-                    Button("Costs", systemImage: "chart.bar") { path.append(GarageRoute.costs) }
-                        .frame(width: 44, height: 44)
-                    Button("Add car", systemImage: "plus") { addingCar = true }
-                        .frame(width: 44, height: 44)
-                }
-                .labelStyle(.iconOnly)
-                .font(.title3)
-                .foregroundStyle(.primary)
-                .padding(.horizontal, 4)
-                .glassEffect(.regular.interactive(), in: .capsule)
-            }
-        }
-        .buttonStyle(.borderless)
-    }
-
     @ViewBuilder
     private var content: some View {
         switch model.state {
@@ -160,10 +136,6 @@ struct GarageView: View {
             }
         case .loaded(let cars):
             ThemedList(rows: .page) {
-                header
-                    .listRowInsets(EdgeInsets(top: 4, leading: 20, bottom: 4, trailing: 16))
-                    .listRowBackground(Color.clear)
-                    .listRowSeparator(.hidden)
                 Section {
                     ForEach(cars) { car in
                         Button {
