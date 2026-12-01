@@ -185,7 +185,7 @@ struct PostDetailView: View {
             VStack(alignment: .leading, spacing: 8) {
                 NavigationLink(value: PostRoute.profile(post.username)) {
                     HStack(spacing: 8) {
-                        Avatar(name: post.username, size: 32)
+                        Avatar(name: post.username, url: post.avatarUrl, size: 32)
                         VStack(alignment: .leading, spacing: 0) {
                             Text("@\(post.username)").font(.subheadline.weight(.semibold))
                             if let created = post.created {
@@ -238,7 +238,10 @@ struct PostDetailView: View {
                 VStack(alignment: .leading, spacing: 4) {
                     HStack(spacing: 6) {
                         NavigationLink(value: PostRoute.profile(comment.username)) {
-                            Text("@\(comment.username)").font(.subheadline.weight(.semibold))
+                            HStack(spacing: 6) {
+                                Avatar(name: comment.username, url: comment.avatarUrl, size: 22)
+                                Text("@\(comment.username)").font(.subheadline.weight(.semibold))
+                            }
                         }
                         .fixedSize()
                         if let created = comment.created {

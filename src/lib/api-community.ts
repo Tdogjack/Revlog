@@ -25,6 +25,7 @@ export const postView = (post: FeedPost): ApiPost => ({
   id: post.id,
   userId: post.userId,
   username: post.username,
+  avatarUrl: post.avatarUrl,
   tag: post.tag,
   tagLabel: postTagLabel(post.tag),
   title: post.title,

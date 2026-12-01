@@ -348,6 +348,9 @@ export const profiles = pgTable(
       .default(sql`auth.uid()`)
       .references(() => authUsers.id, { onDelete: "cascade" }),
     username: text("username").notNull(),
+    // Profile picture in the public community-photos bucket, at
+    // <user_id>/avatar/<file>. Null shows the first letter of the username.
+    avatarPath: text("avatar_path"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [uniqueIndex("profiles_username_idx").on(t.username), ownerPolicy("profiles")],

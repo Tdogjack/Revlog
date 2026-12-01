@@ -1,10 +1,12 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { removeAccount } from "@/lib/account";
 import { requireUser } from "@/lib/auth";
+import { changeAvatar, removeAvatar } from "@/lib/avatars";
+import { FEATURED_BUILD_TAG } from "@/lib/community";
 import { CURRENT_CAR_COOKIE } from "@/lib/current-car";
 import { saveReminderSettings } from "@/lib/email-settings";
 import { sendTestReminder } from "@/lib/email-test";
@@ -57,4 +59,28 @@ export async function deleteAccount(
   (await cookies()).delete(CURRENT_CAR_COOKIE);
   revalidatePath("/", "layout");
   redirect("/");
+}
+
+export async function changeProfilePicture(
+  _prev: SettingsState,
+  formData: FormData,
+): Promise<SettingsState> {
+  const user = await requireUser();
+  const error = await changeAvatar(user.id, formData);
+  if (error) return { error };
+  refreshAvatarPages();
+  return { message: "Profile picture saved." };
+}
+
+export async function removeProfilePicture(): Promise<SettingsState> {
+  const user = await requireUser();
+  await removeAvatar(user.id);
+  refreshAvatarPages();
+  return { message: "Profile picture removed." };
+}
+
+// The picture shows in the header on every page, and beside posts and comments.
+function refreshAvatarPages() {
+  revalidatePath("/", "layout");
+  updateTag(FEATURED_BUILD_TAG);
 }

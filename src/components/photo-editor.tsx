@@ -13,6 +13,8 @@ type Box = { x: number; y: number; w: number; h: number };
 type Request = {
   files: File[];
   done?: string;
+  // Locks the crop to this shape, like 1 for a profile picture.
+  aspect?: number;
   resolve: (files: File[] | null) => void;
 };
 
@@ -26,12 +28,12 @@ const ASPECTS = [
 
 let show: ((request: Request) => void) | null = null;
 
-export function editPhotos(files: File[], options: { done?: string } = {}) {
+export function editPhotos(files: File[], options: { done?: string; aspect?: number } = {}) {
   if (files.length === 0) return Promise.resolve<File[] | null>([]);
   const open = show;
   // Without the editor on the page, photos go through as they are.
   if (!open) return Promise.resolve<File[] | null>(files);
-  return new Promise<File[] | null>((resolve) => open({ files, done: options.done, resolve }));
+  return new Promise<File[] | null>((resolve) => open({ files, ...options, resolve }));
 }
 
 // Loads a photo that's already saved, so it can be edited and saved again.
@@ -153,7 +155,8 @@ function Editor({
     })),
   );
   const [current, setCurrent] = useState(0);
-  const [aspect, setAspect] = useState<number | null>(null);
+  const locked = request.aspect ?? null;
+  const [aspect, setAspect] = useState<number | null>(locked);
   const [saving, setSaving] = useState(false);
   const drag = useRef<{
     mode: "move" | "nw" | "ne" | "sw" | "se";
@@ -183,7 +186,15 @@ function Editor({
         setItems((all) =>
           all.map((it, j) =>
             j === i
-              ? { ...it, source, original: readable, url, width: source.width, height: source.height }
+              ? {
+                  ...it,
+                  source,
+                  original: readable,
+                  url,
+                  width: source.width,
+                  height: source.height,
+                  box: fitAspect(locked, source.width, source.height),
+                }
               : it,
           ),
         );
@@ -199,7 +210,7 @@ function Editor({
     return () => {
       cancelled = true;
     };
-  }, [request.files]);
+  }, [request.files, locked]);
 
   // Release previews and decoded photos when the editor closes.
   const latest = useRef(items);
@@ -247,9 +258,9 @@ function Editor({
       url: URL.createObjectURL(item.original),
       width: item.source.width,
       height: item.source.height,
-      box: FULL,
+      box: fitAspect(locked, item.source.width, item.source.height),
     });
-    setAspect(null);
+    setAspect(locked);
   }
 
   // Moves the box, or one corner of it, by (dx, dy) in fractions of the photo.
@@ -435,7 +446,7 @@ function Editor({
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-graphite px-4 py-3">
-          <fieldset className="flex items-center gap-2" disabled={!item.source}>
+          <fieldset className="flex items-center gap-2" disabled={!item.source} hidden={!!locked}>
             <legend className="sr-only">Crop shape</legend>
             {ASPECTS.map((a) => (
               <label key={a.label} className="choice min-h-9 px-3">

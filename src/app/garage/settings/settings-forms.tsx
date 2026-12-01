@@ -1,9 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState, useOptimistic, useState, useTransition } from "react";
+import { startTransition, useActionState, useOptimistic, useState, useTransition } from "react";
+import { Avatar } from "@/components/avatar";
+import { ConfirmEmailNote } from "@/components/confirm-email-note";
+import { editPhotos } from "@/components/photo-editor";
+import { PHOTO_ACCEPT, resizeImage } from "@/lib/resize-image";
 import { allowAiScans, stopAiScans } from "../ai-consent-actions";
-import type { SettingsState } from "./actions";
+import { changeProfilePicture, removeProfilePicture, type SettingsState } from "./actions";
 
 type Action = (prev: SettingsState, formData: FormData) => Promise<SettingsState>;
 
@@ -17,6 +21,90 @@ function Feedback({ state }: { state: SettingsState }) {
   }
   if (state?.message) return <p className="text-sm text-done">{state.message}</p>;
   return null;
+}
+
+// The picture beside your posts and comments. Choosing one opens the cropper
+// locked to a square, then uploads right away.
+export function ProfilePictureForm({
+  username,
+  avatarUrl,
+  canUpload,
+}: {
+  username: string;
+  avatarUrl: string | null;
+  canUpload: boolean;
+}) {
+  const [saveState, save, saving] = useActionState(changeProfilePicture, undefined);
+  const [removeState, remove, removing] = useActionState(removeProfilePicture, undefined);
+  const [lastAction, setLastAction] = useState<"save" | "remove" | null>(null);
+  const [photoError, setPhotoError] = useState<string | null>(null);
+  const pending = saving || removing;
+  const state = photoError
+    ? { error: photoError }
+    : lastAction === "remove"
+      ? removeState
+      : lastAction === "save"
+        ? saveState
+        : undefined;
+
+  async function chosen(input: HTMLInputElement) {
+    const file = input.files?.[0];
+    input.value = "";
+    if (!file) return;
+    setPhotoError(null);
+    try {
+      const [cropped] = (await editPhotos([file], { aspect: 1, done: "Use picture" })) ?? [];
+      if (!cropped) return;
+      const formData = new FormData();
+      formData.set("photo", await resizeImage(cropped, 1024));
+      setLastAction("save");
+      startTransition(() => save(formData));
+    } catch (err) {
+      setPhotoError((err as Error).message);
+    }
+  }
+
+  return (
+    <div className="flex items-center gap-4">
+      <Avatar src={avatarUrl} name={username} className="h-16 w-16" text="text-2xl" />
+      <div className="min-w-0 text-sm">
+        <p className="font-semibold text-chalk">@{username}</p>
+        {canUpload ? (
+          <div className="mt-1 flex flex-wrap items-center gap-x-4">
+            <label className="flex min-h-9 cursor-pointer items-center text-steel focus-within:text-chalk focus-within:underline hover:text-chalk">
+              {saving ? "Uploading…" : avatarUrl ? "Change picture" : "Add a profile picture"}
+              <input
+                type="file"
+                accept={PHOTO_ACCEPT}
+                className="sr-only"
+                disabled={pending}
+                onChange={(e) => chosen(e.currentTarget)}
+              />
+            </label>
+            {avatarUrl && !saving && (
+              <button
+                type="button"
+                disabled={removing}
+                onClick={() => {
+                  setPhotoError(null);
+                  setLastAction("remove");
+                  startTransition(() => remove());
+                }}
+                className="min-h-9 text-steel hover:text-overdue"
+              >
+                {removing ? "Removing…" : "Remove"}
+              </button>
+            )}
+          </div>
+        ) : (
+          <div className="mt-1">
+            <ConfirmEmailNote action="add a profile picture" />
+          </div>
+        )}
+        {!pending && <Feedback state={state} />}
+      </div>
+    </div>
+  );
 }
 
 export function EmailSettingsForm({

@@ -1,3 +1,4 @@
+import PhotosUI
 import SwiftUI
 
 struct AccountView: View {
@@ -7,6 +8,10 @@ struct AccountView: View {
     @State private var deleteConfirmation = ""
     @State private var deleteError: String?
     @State private var aiError: String?
+    @State private var pickingAvatar = false
+    @State private var avatarItem: PhotosPickerItem?
+    @State private var savingAvatar = false
+    @State private var avatarError: String?
     @AppStorage(Appearance.storageKey) private var appearance = Appearance.system
 
     var body: some View {
@@ -72,6 +77,20 @@ struct AccountView: View {
             .themedScreen()
             .task { await session.loadMe() }
             .refreshable { await session.loadMe() }
+            .photosPicker(isPresented: $pickingAvatar, selection: $avatarItem, matching: .images)
+            .onChange(of: avatarItem) { _, item in
+                guard let item else { return }
+                avatarItem = nil
+                Task { await saveAvatar(item) }
+            }
+            .alert("Profile picture not changed", isPresented: Binding(
+                get: { avatarError != nil },
+                set: { if !$0 { avatarError = nil } }
+            )) {
+                Button("OK", role: .cancel) {}
+            } message: {
+                Text(avatarError ?? "")
+            }
             .alert(notice?.title ?? "", isPresented: Binding(get: { notice != nil }, set: { if !$0 { notice = nil } })) {
                 Button("OK", role: .cancel) {}
             } message: {
@@ -94,7 +113,7 @@ struct AccountView: View {
     private func profile(_ me: Me) -> some View {
         Section {
             HStack(spacing: 14) {
-                Avatar(name: me.username ?? me.email ?? "R", size: 56)
+                avatarMenu(me)
                 VStack(alignment: .leading, spacing: 2) {
                     if let username = me.username {
                         Text("@\(username)").font(.title3.bold())
@@ -105,6 +124,64 @@ struct AccountView: View {
                 }
             }
             .padding(.vertical, 4)
+        }
+    }
+
+    // Tapping the picture offers to choose or remove one. It needs a username
+    // (it shows beside posts) and a confirmed email (like every photo).
+    @ViewBuilder
+    private func avatarMenu(_ me: Me) -> some View {
+        let avatar = Avatar(name: me.username ?? me.email ?? "R", url: me.avatarUrl, size: 56)
+            .overlay {
+                if savingAvatar {
+                    Circle().fill(.black.opacity(0.4))
+                    ProgressView().tint(.white)
+                }
+            }
+        if me.username != nil && me.emailVerified {
+            Menu {
+                Button(me.avatarUrl == nil ? "Add profile picture" : "Choose new picture", systemImage: "photo") {
+                    pickingAvatar = true
+                }
+                if me.avatarUrl != nil {
+                    Button("Remove picture", systemImage: "trash", role: .destructive) {
+                        Task { await removeAvatar() }
+                    }
+                }
+            } label: {
+                avatar.overlay(alignment: .bottomTrailing) {
+                    Image(systemName: "camera.circle.fill")
+                        .symbolRenderingMode(.palette)
+                        .foregroundStyle(.white, Color.accentColor)
+                        .font(.system(size: 20))
+                        .background(Circle().fill(.background))
+                        .offset(x: 2, y: 2)
+                }
+            }
+            .disabled(savingAvatar)
+            .accessibilityLabel(me.avatarUrl == nil ? "Add profile picture" : "Change profile picture")
+        } else {
+            avatar
+        }
+    }
+
+    private func saveAvatar(_ item: PhotosPickerItem) async {
+        savingAvatar = true
+        defer { savingAvatar = false }
+        do {
+            try await session.setAvatar(try await PhotoPrep.load(item))
+        } catch {
+            avatarError = error.localizedDescription
+        }
+    }
+
+    private func removeAvatar() async {
+        savingAvatar = true
+        defer { savingAvatar = false }
+        do {
+            try await session.removeAvatar()
+        } catch {
+            avatarError = error.localizedDescription
         }
     }
 
@@ -204,19 +281,35 @@ struct CommunityLinks: View {
     }
 }
 
+// A profile picture, or the first letter of the name until one is added.
 struct Avatar: View {
     let name: String
+    var url: URL? = nil
     var size: CGFloat = 36
 
     var body: some View {
+        letter
+            .overlay {
+                if let url {
+                    CachedImage(url: url) { image in
+                        image.resizable().scaledToFill()
+                    } placeholder: {
+                        Color.clear
+                    }
+                }
+            }
+            .frame(width: size, height: size)
+            .clipShape(.circle)
+            .accessibilityHidden(true)
+    }
+
+    private var letter: some View {
         Circle()
             .fill(Color.accentColor.gradient)
-            .frame(width: size, height: size)
             .overlay {
                 Text(name.prefix(1).uppercased())
                     .font(.system(size: size * 0.45, weight: .semibold))
                     .foregroundStyle(.white)
             }
-            .accessibilityHidden(true)
     }
 }

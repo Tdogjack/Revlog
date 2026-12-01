@@ -9,6 +9,8 @@ export type Me = {
   id: string;
   email: string | null;
   username: string | null;
+  // Older servers don't send it.
+  avatarUrl?: string | null;
   emailVerified: boolean;
   aiConsent: boolean;
   moderator: boolean;
@@ -243,6 +245,8 @@ export type FeedPost = {
   id: string;
   userId: string;
   username: string;
+  // Null shows the username's first letter. Older servers don't send it.
+  avatarUrl?: string | null;
   tag: string;
   tagLabel: string;
   title: string;
@@ -265,6 +269,7 @@ export type PostComment = {
   id: string;
   userId: string;
   username: string;
+  avatarUrl?: string | null;
   body: string;
   createdAt: string;
 };
@@ -302,6 +307,7 @@ export type Feed = { posts: FeedPost[]; hasMore: boolean };
 export type CommunityProfile = {
   userId: string;
   username: string;
+  avatarUrl?: string | null;
   isOwn: boolean;
   blocked: boolean;
   suspended: boolean;

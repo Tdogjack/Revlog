@@ -14,7 +14,7 @@ The website and the phone app share the same checks, because both go through `sr
 
 | What | Limit | Window | Where to change it |
 |---|---|---|---|
-| Photo uploads (cars, mods, records, new-car photo, edited photos) | 50 | 24 hours | `LIMITS["photo-upload"]` in `src/lib/rate-limit.ts` |
+| Photo uploads (cars, mods, records, new-car photo, edited photos, profile pictures) | 50 | 24 hours | `LIMITS["photo-upload"]` in `src/lib/rate-limit.ts` |
 | "Check price now" | 30 | 1 hour | `LIMITS["price-check"]` in `src/lib/rate-limit.ts` |
 | "Check price now" on the same part | 1 | 1 minute | `priceCheckBlocked` in `src/lib/parts.ts` |
 | Test reminder email | 5 | 24 hours | `LIMITS["test-email"]` in `src/lib/rate-limit.ts` |

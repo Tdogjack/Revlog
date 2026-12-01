@@ -69,6 +69,18 @@ final class Session {
         await loadMe()
     }
 
+    // The server crops it to a square from the middle.
+    func setAvatar(_ photo: UploadPhoto) async throws {
+        struct Result: Decodable { let avatarUrl: URL? }
+        let result: Result = try await api.upload("me/avatar", photo: photo)
+        me?.avatarUrl = result.avatarUrl
+    }
+
+    func removeAvatar() async throws {
+        let _: Empty = try await api.request("me/avatar", method: "DELETE")
+        me?.avatarUrl = nil
+    }
+
     // The switch moves right away; it goes back only if the server says no.
     func setAiConsent(_ allowed: Bool) async throws {
         me?.aiConsent = allowed

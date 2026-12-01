@@ -32,7 +32,7 @@ struct ProfileView: View {
             ThemedList {
                 Section {
                     HStack(spacing: 14) {
-                        Avatar(name: profile.username, size: 56)
+                        Avatar(name: profile.username, url: profile.blocked ? nil : profile.avatarUrl, size: 56)
                         VStack(alignment: .leading, spacing: 2) {
                             Text("@\(profile.username)").font(.title3.bold())
                             Text(profile.posts.count == 1 ? "1 post" : "\(profile.posts.count) posts")

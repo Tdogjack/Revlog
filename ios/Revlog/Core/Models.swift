@@ -17,6 +17,8 @@ nonisolated struct Me: Codable, Sendable {
     let id: String
     let email: String?
     let username: String?
+    // Null without a profile picture, and from older servers.
+    var avatarUrl: URL?
     let emailVerified: Bool
     var aiConsent: Bool
     let moderator: Bool
