@@ -69,9 +69,16 @@ final class Session {
         await loadMe()
     }
 
+    // The switch moves right away; it goes back only if the server says no.
     func setAiConsent(_ allowed: Bool) async throws {
-        let _: Empty = try await api.request("me/ai-consent", method: allowed ? "POST" : "DELETE", body: Empty())
-        await loadMe()
+        me?.aiConsent = allowed
+        do {
+            let _: Empty = try await api.request("me/ai-consent", method: allowed ? "POST" : "DELETE", body: Empty())
+        } catch {
+            // A later tap may have changed it again; only undo this one.
+            if me?.aiConsent == allowed { me?.aiConsent = !allowed }
+            throw error
+        }
     }
 
     /// True when the email was already confirmed, so no link was sent.

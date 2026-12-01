@@ -126,6 +126,7 @@ struct AccountView: View {
                 Label("Appearance", systemImage: "circle.lefthalf.filled")
             }
             Toggle(isOn: Binding(get: { me.aiConsent }, set: { allowed in
+                aiError = nil
                 Task {
                     do {
                         try await session.setAiConsent(allowed)
