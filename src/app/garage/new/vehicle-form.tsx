@@ -115,7 +115,7 @@ export function VehicleForm<S extends FormState = FormState>({
       }
       if (isNew) {
         setYear(result.year);
-        setCar(choiceFromVin(result.make, result.model));
+        setCar(choiceFromVin(result.make, result.model, result.trim));
       }
       setVinNote({
         ok: true,

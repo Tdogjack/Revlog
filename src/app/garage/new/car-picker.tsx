@@ -1,8 +1,10 @@
 "use client";
 
-import { CAR_MAKES, closestModel, findMake } from "@/lib/car-catalog";
+import { CAR_MAKES, closestModel, findMake, POPULAR_MAKES } from "@/lib/car-catalog";
 
 const NOT_LISTED = "__not-listed";
+const POPULAR = CAR_MAKES.filter((m) => POPULAR_MAKES.includes(m.name));
+const OTHERS = CAR_MAKES.filter((m) => !POPULAR_MAKES.includes(m.name));
 
 // A choice of make and model. `listed` is false once the owner picks "isn't
 // listed" and types the name in instead.
@@ -16,10 +18,14 @@ export type CarChoice = {
 export const NO_CAR: CarChoice = { make: "", makeListed: true, model: "", modelListed: true };
 
 // Maps a VIN lookup onto the lists, falling back to the typed names it found.
-export function choiceFromVin(make: string, model: string): CarChoice {
+// BMW decodes as model "X5" and trim "xDrive40i", so the trim helps find "X5 xDrive40i".
+export function choiceFromVin(make: string, model: string, trim = ""): CarChoice {
   const listedMake = findMake(make);
   if (!listedMake) return { make, makeListed: false, model, modelListed: false };
-  const listedModel = closestModel(listedMake, model);
+  const listedModel =
+    closestModel(listedMake, `${model} ${trim}`) ??
+    closestModel(listedMake, model) ??
+    closestModel(listedMake, trim);
   return listedModel
     ? { make: listedMake.name, makeListed: true, model: listedModel, modelListed: true }
     : { make: listedMake.name, makeListed: true, model, modelListed: false };
@@ -53,11 +59,20 @@ export function CarPicker({
           className="field mt-1"
         >
           <option value="">Choose a make</option>
-          {CAR_MAKES.map((m) => (
-            <option key={m.name} value={m.name}>
-              {m.name}
-            </option>
-          ))}
+          <optgroup label="Most popular">
+            {POPULAR.map((m) => (
+              <option key={m.name} value={m.name}>
+                {m.name}
+              </option>
+            ))}
+          </optgroup>
+          <optgroup label="All other makes">
+            {OTHERS.map((m) => (
+              <option key={m.name} value={m.name}>
+                {m.name}
+              </option>
+            ))}
+          </optgroup>
           <option value={NOT_LISTED}>Not listed</option>
         </select>
       </label>
@@ -80,11 +95,21 @@ export function CarPicker({
             className="field mt-1 disabled:opacity-60"
           >
             <option value="">{make ? "Choose a model" : "Choose a make first"}</option>
-            {make?.models.map((m) => (
-              <option key={m} value={m}>
-                {m}
-              </option>
-            ))}
+            {make?.groups.map(({ family, models }) =>
+              models.length === 1 && models[0] === family ? (
+                <option key={family} value={family}>
+                  {family}
+                </option>
+              ) : (
+                <optgroup key={family} label={family}>
+                  {models.map((m) => (
+                    <option key={m} value={m}>
+                      {m}
+                    </option>
+                  ))}
+                </optgroup>
+              ),
+            )}
             {make && <option value={NOT_LISTED}>Not listed</option>}
           </select>
         ) : (
