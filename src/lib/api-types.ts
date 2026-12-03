@@ -38,6 +38,9 @@ export type CarReminder = {
   intervalMonths: number | null;
   status: ReminderStatus;
   due: string;
+  // Share of the interval gone by (past 1 when overdue), for progress bars;
+  // null when there's nothing to count from.
+  used: number | null;
   // From the latest matching service record; both null when there isn't one.
   lastDoneOn: string | null;
   lastDoneMileage: number | null;

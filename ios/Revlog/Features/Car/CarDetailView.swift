@@ -34,6 +34,7 @@ final class CarDetailModel {
 
     private(set) var changingPhoto = false
     var problem: String?
+    var problemTitle = "Photo not changed"
 
     func setHeroPhoto(_ item: PhotosPickerItem) async {
         changingPhoto = true
@@ -43,6 +44,7 @@ final class CarDetailModel {
             let _: Empty = try await APIClient.shared.upload("vehicles/\(carId)/photo", photo: photo)
             await load()
         } catch {
+            problemTitle = "Photo not changed"
             problem = error.localizedDescription
         }
     }
@@ -54,6 +56,7 @@ final class CarDetailModel {
             let _: Empty = try await APIClient.shared.request("vehicles/\(carId)/photo", method: "DELETE")
             await load()
         } catch {
+            problemTitle = "Photo not changed"
             problem = error.localizedDescription
         }
     }
@@ -78,6 +81,47 @@ final class CarDetailModel {
         }
     }
 
+    // Mods moved to another list, shown there while the change saves.
+    private var movedMods: [String: ModStatus] = [:]
+
+    var mods: [CarMod] {
+        (car?.mods ?? []).map { mod in
+            guard let status = movedMods[mod.id], status != mod.status else { return mod }
+            return mod.with(status: status)
+        }
+    }
+
+    // Changes only the mod's status, like dragging it to another list on the
+    // website. The edit endpoint takes the whole mod, so the rest goes as it is
+    // and its parts are left out, which keeps them.
+    func moveMod(_ mod: CarMod, to status: ModStatus) async {
+        struct Body: Encodable {
+            let part, brand, category, status, cost, installedOn, installedMileage, notes: String
+        }
+        movedMods[mod.id] = status
+        defer { movedMods[mod.id] = nil }
+        do {
+            let _: Empty = try await APIClient.shared.request(
+                "vehicles/\(carId)/mods/\(mod.id)",
+                method: "PUT",
+                body: Body(
+                    part: mod.part,
+                    brand: mod.brand ?? "",
+                    category: mod.category ?? "",
+                    status: status.rawValue,
+                    cost: mod.cost ?? "",
+                    installedOn: mod.installedOn ?? "",
+                    installedMileage: mod.installedMileage.map(String.init) ?? "",
+                    notes: mod.notes ?? ""
+                )
+            )
+            await load()
+        } catch {
+            problemTitle = "Mod not moved"
+            problem = error.localizedDescription
+        }
+    }
+
     func markNeverDone(_ reminder: CarReminder) async {
         do {
             let _: Empty = try await APIClient.shared.request(
@@ -87,6 +131,7 @@ final class CarDetailModel {
             )
             await load()
         } catch {
+            problemTitle = "Reminder not changed"
             problem = error.localizedDescription
         }
     }
@@ -214,7 +259,7 @@ struct CarDetailView: View {
                 heroItem = nil
                 Task { await model.setHeroPhoto(item) }
             }
-            .alert("Photo not changed", isPresented: Binding(
+            .alert(model.problemTitle, isPresented: Binding(
                 get: { model.problem != nil },
                 set: { if !$0 { model.problem = nil } }
             )) {
@@ -397,7 +442,13 @@ struct CarDetailView: View {
                         onSeeAll: { tab = .service }
                     )
                 case .build:
-                    BuildSection(mods: car.mods, onShare: { sheet = .shareMod($0) }) { sheet = .editMod($0) }
+                    BuildSection(
+                        mods: model.mods,
+                        onShare: { sheet = .shareMod($0) },
+                        onMove: { mod, status in
+                            Task { await model.moveMod(mod, to: status) }
+                        }
+                    ) { sheet = .editMod($0) }
                     Section {
                         Button("Add mod", systemImage: "plus") { sheet = .addMod }
                         if let buildPostId = car.buildPostId {
@@ -411,7 +462,7 @@ struct CarDetailView: View {
                         Button("Log service", systemImage: "plus") { sheet = .logService(reminder: nil) }
                         Button("Import history", systemImage: "square.and.arrow.down") { sheet = .importHistory }
                     }
-                    ServiceLogSection(records: car.records, photos: car.photos, carId: car.id) {
+                    ServiceLogSection(records: car.records, reminders: car.reminders, photos: car.photos, carId: car.id) {
                         sheet = .editService($0)
                     }
                 case .reminders:

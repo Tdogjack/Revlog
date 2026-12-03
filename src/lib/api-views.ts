@@ -17,7 +17,7 @@ import { listPartsForVehicle, type PartWithHistory } from "@/lib/parts";
 import { signedPhotoUrls, signedThumbUrls } from "@/lib/photos";
 import { listAllReminders, listReminders } from "@/lib/reminder-store";
 import { REMINDER_PRESETS } from "@/lib/reminder-presets";
-import { carUrgency, describeDue, rankReminders } from "@/lib/reminders";
+import { carUrgency, describeDue, intervalUsed, rankReminders } from "@/lib/reminders";
 import { categoryLabel, SERVICE_CATEGORIES } from "@/lib/service-categories";
 import { suggestedIntervals } from "@/lib/service-plan";
 import { listServiceDates, listServiceRecords } from "@/lib/service-records";
@@ -155,6 +155,7 @@ export async function carView(
       intervalMonths: reminder.intervalMonths,
       status: result.status,
       due: describeDue(result),
+      used: intervalUsed(reminder, result),
       lastDoneOn: reminder.lastDoneOn,
       lastDoneMileage: reminder.lastDoneMileage,
     })),
