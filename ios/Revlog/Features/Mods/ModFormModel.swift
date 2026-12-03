@@ -1,6 +1,5 @@
 import Foundation
 import Observation
-import PhotosUI
 import SwiftUI
 
 // Field names match readModFields in src/lib/mod-log.ts.
@@ -36,7 +35,7 @@ final class ModFormModel {
     var installedMileage: String
     var notes: String
     var parts: [PartDraft]
-    var newPhotos: [PhotosPickerItem] = []
+    var newPhotos: [UploadPhoto] = []
     private var scannedPhoto: UploadPhoto?
     private(set) var photoProblem: String?
 

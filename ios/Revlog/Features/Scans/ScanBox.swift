@@ -58,7 +58,8 @@ final class ScanFlow<Result: Decodable> {
         picked = nil
         Task {
             do {
-                await scan(try await PhotoPrep.load(item))
+                guard let photo = try await PhotoEditor.prepare(item, done: "Scan photo") else { return }
+                await scan(photo)
             } catch {
                 errorMessage = error.localizedDescription
             }
@@ -69,7 +70,9 @@ final class ScanFlow<Result: Decodable> {
         guard let image else { return }
         Task {
             do {
-                await scan(try PhotoPrep.prepare(image))
+                let upright = PhotoEditor.working(image)
+                guard let photo = try await PhotoEditor.prepare(upright, done: "Scan photo") else { return }
+                await scan(photo)
             } catch {
                 errorMessage = error.localizedDescription
             }

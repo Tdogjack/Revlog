@@ -61,7 +61,7 @@ struct ModFormView: View {
                     carId: model.carId,
                     canUpload: canUpload,
                     room: max(0, 10 - photos.count),
-                    picked: $model.newPhotos
+                    photos: $model.newPhotos
                 )
                 if let error = model.errorMessage {
                     Section {

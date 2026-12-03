@@ -61,7 +61,7 @@ struct ServiceFormView: View {
                     carId: model.carId,
                     canUpload: canUpload,
                     room: max(0, 5 - photos.count),
-                    picked: $model.newPhotos
+                    photos: $model.newPhotos
                 )
                 if let error = model.errorMessage {
                     Section {

@@ -1,6 +1,5 @@
 import Foundation
 import Observation
-import PhotosUI
 import SwiftUI
 
 // Field names match readServiceFields in src/lib/service-log.ts.
@@ -51,7 +50,7 @@ final class ServiceFormModel {
     var shop: String
     var notes: String
     var parts: [PartDraft]
-    var newPhotos: [PhotosPickerItem] = []
+    var newPhotos: [UploadPhoto] = []
     private(set) var extras: [ExtraDraft] = []
     private var scannedPhoto: UploadPhoto?
     private(set) var photoProblem: String?

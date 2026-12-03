@@ -265,7 +265,7 @@ struct HistoryImportView: View {
                 picked = nil
                 Task {
                     do {
-                        let photo = try await PhotoPrep.load(item)
+                        guard let photo = try await PhotoEditor.prepare(item, done: "Scan photo") else { return }
                         await model.read(photo, kind: "photo", sheet: false, photo: photo)
                     } catch {
                         model.errorMessage = error.localizedDescription

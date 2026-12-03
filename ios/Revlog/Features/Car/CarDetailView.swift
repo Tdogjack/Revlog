@@ -40,7 +40,21 @@ final class CarDetailModel {
         changingPhoto = true
         defer { changingPhoto = false }
         do {
-            let photo = try await PhotoPrep.load(item)
+            guard let photo = try await PhotoEditor.prepare(item) else { return }
+            let _: Empty = try await APIClient.shared.upload("vehicles/\(carId)/photo", photo: photo)
+            await load()
+        } catch {
+            problemTitle = "Photo not changed"
+            problem = error.localizedDescription
+        }
+    }
+
+    // Crops or rotates the car photo and saves it over the original.
+    func editHeroPhoto(_ url: URL) async {
+        changingPhoto = true
+        defer { changingPhoto = false }
+        do {
+            guard let photo = try await PhotoEditor.reedit(url) else { return }
             let _: Empty = try await APIClient.shared.upload("vehicles/\(carId)/photo", photo: photo)
             await load()
         } catch {
@@ -309,6 +323,11 @@ struct CarDetailView: View {
                 if car.canUpload {
                     Button(car.photoUrl == nil ? "Add car photo" : "Change car photo", systemImage: "photo") {
                         pickingHero = true
+                    }
+                }
+                if car.canUpload, let url = car.photoUrl {
+                    Button("Edit car photo", systemImage: "crop.rotate") {
+                        Task { await model.editHeroPhoto(url) }
                     }
                 }
                 if car.photoUrl != nil {
