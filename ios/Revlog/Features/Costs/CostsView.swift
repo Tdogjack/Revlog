@@ -4,6 +4,8 @@ import SwiftUI
 struct CostsView: View {
     @State private var costs: Costs?
     @State private var loadError: String?
+    // The headline total grows with the reader's text size.
+    @ScaledMetric(relativeTo: .largeTitle) private var totalSize: CGFloat = 44
 
     var body: some View {
         content
@@ -19,7 +21,7 @@ struct CostsView: View {
             if costs.total == 0 {
                 ContentUnavailableView(
                     "Nothing to add up yet",
-                    systemImage: "chart.bar",
+                    systemImage: "dollarsign.circle",
                     description: Text("Costs appear here as you log service and installed mods with a price.")
                 )
             } else {
@@ -71,7 +73,7 @@ struct CostsView: View {
         Section {
             VStack(alignment: .leading, spacing: 4) {
                 Text(dollars(costs.total))
-                    .font(.system(size: 44, weight: .semibold, design: .monospaced))
+                    .font(.system(size: totalSize, weight: .semibold, design: .monospaced))
                     .foregroundStyle(.tint)
                     .minimumScaleFactor(0.5)
                     .lineLimit(1)

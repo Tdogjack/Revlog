@@ -7,6 +7,7 @@ struct ProfileView: View {
     @State private var loadError: String?
     @State private var reporting: ReportTarget?
     @State private var confirming: ConfirmAction?
+    @State private var problem: String?
     @Environment(Session.self) private var session
 
     var body: some View {
@@ -24,6 +25,21 @@ struct ProfileView: View {
             .communityDestinations()
             .sheet(item: $reporting) { ReportView(target: $0) }
             .confirmAction($confirming)
+            .alert("That didn't work", isPresented: Binding(get: { problem != nil }, set: { if !$0 { problem = nil } })) {
+                Button("OK", role: .cancel) {}
+            } message: {
+                Text(problem ?? "")
+            }
+    }
+
+    // Runs an action on this account, then reloads it, saying so if it fails.
+    private func run(_ action: () async throws -> Void) async {
+        do {
+            try await action()
+            await load()
+        } catch {
+            problem = error.localizedDescription
+        }
     }
 
     @ViewBuilder
@@ -43,8 +59,7 @@ struct ProfileView: View {
                         Label("You blocked this account.", systemImage: "nosign").foregroundStyle(.secondary)
                         Button("Unblock") {
                             Task {
-                                try? await CommunityActions.unblock(profile.userId)
-                                await load()
+                                await run { try await CommunityActions.unblock(profile.userId) }
                             }
                         }
                     }
@@ -96,8 +111,7 @@ struct ProfileView: View {
                     if profile.suspended {
                         Button("Restore @\(profile.username)", systemImage: "person.badge.shield.checkmark") {
                             Task {
-                                try? await CommunityActions.setSuspended(profile.userId, false)
-                                await load()
+                                await run { try await CommunityActions.setSuspended(profile.userId, false) }
                             }
                         }
                     } else {

@@ -5,6 +5,8 @@ struct CarRoute: Hashable {
     let id: String
     // Shown while the car loads, from what the garage list already has.
     let title: String
+    // The garage card's photo, shown while the rest of the car loads.
+    var photo: URL? = nil
     // A form to open once the car loads, like setup's "Log a service".
     var start: CarStart? = nil
 }
@@ -217,6 +219,9 @@ struct CarDetailView: View {
     @State private var sharedPDF: SharedFile?
     @State private var tab: CarTab = .overview
     @State private var startOpened = false
+    // A row tapped on the overview, scrolled into view once its tab shows.
+    @State private var focus: String?
+    @State private var confirmingPhotoRemoval = false
     @Environment(\.dismiss) private var dismiss
 
     init(route: CarRoute, path: Binding<NavigationPath> = .constant(NavigationPath())) {
@@ -263,6 +268,13 @@ struct CarDetailView: View {
                 }
             }
             .sensoryFeedback(.success, trigger: savedCount)
+            .confirmationDialog("Remove the car photo?", isPresented: $confirmingPhotoRemoval, titleVisibility: .visible) {
+                Button("Remove car photo", role: .destructive) {
+                    Task { await model.removeHeroPhoto() }
+                }
+            } message: {
+                Text("The garage shows a blank card until you add another.")
+            }
             .photosPicker(isPresented: $pickingHero, selection: $heroItem, matching: .images)
             .sheet(item: $sharedPDF) { file in
                 ShareSheet(items: [file.url])
@@ -332,7 +344,7 @@ struct CarDetailView: View {
                 }
                 if car.photoUrl != nil {
                     Button("Remove car photo", systemImage: "photo.badge.minus", role: .destructive) {
-                        Task { await model.removeHeroPhoto() }
+                        confirmingPhotoRemoval = true
                     }
                 }
             }
@@ -416,6 +428,13 @@ struct CarDetailView: View {
         }
     }
 
+    // Switches to the tab that lists a row and brings that row into view,
+    // without opening it: editing is a tap away there.
+    private func show(_ id: String, on target: CarTab) {
+        focus = id
+        tab = target
+    }
+
     private func didSave() {
         savedCount += 1
         Task { await model.load() }
@@ -425,7 +444,7 @@ struct CarDetailView: View {
     private var content: some View {
         switch model.state {
         case .loading:
-            CarDetailSkeleton()
+            CarDetailSkeleton(photo: route.photo)
         case .failed(let message):
             ContentUnavailableView {
                 Label("Can't load this car", systemImage: "wifi.exclamationmark")
@@ -435,71 +454,82 @@ struct CarDetailView: View {
                 Button("Try again") { Task { await model.load() } }
             }
         case .loaded(let car):
-            ThemedList {
-                switch tab {
-                case .overview:
-                    CarHeader(car: car, changingPhoto: model.changingPhoto) { sheet = .mileage }
-                    CostStatsSection(car: car) { tab = $0 }
-                    if let timeline = car.timeline, timeline.line.count > 1 {
-                        MileageSection(timeline: timeline) { open($0, car: car) }
-                    } else {
-                        Section("Mileage") {
-                            Text("Update the odometer or log a service with its mileage to start the graph.")
-                                .foregroundStyle(.secondary)
-                        }
-                    }
-                    UpNextSection(
-                        reminders: car.reminders,
-                        onEdit: { _ in tab = .reminders },
-                        onAdd: { sheet = .reminder(nil) },
-                        onSeeAll: { tab = .reminders }
-                    )
-                    RecentActivitySection(
-                        car: car,
-                        onRecord: { _ in tab = .service },
-                        onMod: { _ in tab = .build },
-                        onSeeAll: { tab = .service }
-                    )
-                case .build:
-                    BuildSection(
-                        mods: model.mods,
-                        onShare: { sheet = .shareMod($0) },
-                        onMove: { mod, status in
-                            Task { await model.moveMod(mod, to: status) }
-                        }
-                    ) { sheet = .editMod($0) }
-                    Section {
-                        Button("Add mod", systemImage: "plus") { sheet = .addMod }
-                        if let buildPostId = car.buildPostId {
-                            Button("View public build", systemImage: "globe") { path.append(PostRoute.post(buildPostId)) }
+            ScrollViewReader { proxy in
+                ThemedList {
+                    switch tab {
+                    case .overview:
+                        CarHeader(car: car, preview: route.photo, changingPhoto: model.changingPhoto) { sheet = .mileage }
+                        // What's due comes before the numbers, so an overdue badge
+                        // in the garage leads straight to the overdue work.
+                        UpNextSection(
+                            reminders: car.reminders,
+                            onEdit: { show($0.id, on: .reminders) },
+                            onAdd: { sheet = .reminder(nil) },
+                            onSeeAll: { tab = .reminders }
+                        )
+                        CostStatsSection(car: car) { tab = $0 }
+                        if let timeline = car.timeline, timeline.line.count > 1 {
+                            MileageSection(timeline: timeline) { open($0, car: car) }
                         } else {
-                            Button("Post your build", systemImage: "square.and.arrow.up") { sheet = .build }
+                            Section("Mileage") {
+                                Text("Update the odometer or log a service with its mileage to start the graph.")
+                                    .foregroundStyle(.secondary)
+                            }
                         }
+                        RecentActivitySection(
+                            car: car,
+                            onRecord: { show($0.id, on: .service) },
+                            onMod: { show($0.id, on: .build) },
+                            onSeeAll: { tab = .service }
+                        )
+                    case .build:
+                        BuildSection(
+                            mods: model.mods,
+                            onShare: { sheet = .shareMod($0) },
+                            onMove: { mod, status in
+                                Task { await model.moveMod(mod, to: status) }
+                            }
+                        ) { sheet = .editMod($0) }
+                        Section {
+                            Button("Add mod", systemImage: "plus") { sheet = .addMod }
+                            if let buildPostId = car.buildPostId {
+                                Button("View public build", systemImage: "globe") { path.append(PostRoute.post(buildPostId)) }
+                            } else {
+                                Button("Post your build", systemImage: "square.and.arrow.up") { sheet = .build }
+                            }
+                        }
+                    case .service:
+                        Section {
+                            Button("Log service", systemImage: "plus") { sheet = .logService(reminder: nil) }
+                            Button("Import history", systemImage: "square.and.arrow.down") { sheet = .importHistory }
+                        }
+                        ServiceLogSection(records: car.records, reminders: car.reminders, photos: car.photos, carId: car.id) {
+                            sheet = .editService($0)
+                        }
+                    case .reminders:
+                        RemindersSection(
+                            reminders: car.reminders,
+                            onLog: { sheet = .logService(reminder: $0) },
+                            onEdit: { sheet = .reminder($0) },
+                            onAdd: { sheet = .reminder(nil) },
+                            onNeverDone: { reminder in Task { await model.markNeverDone(reminder) } }
+                        )
+                    case .photos:
+                        PhotosSection(car: car) { Task { await model.load() } }
                     }
-                case .service:
-                    Section {
-                        Button("Log service", systemImage: "plus") { sheet = .logService(reminder: nil) }
-                        Button("Import history", systemImage: "square.and.arrow.down") { sheet = .importHistory }
-                    }
-                    ServiceLogSection(records: car.records, reminders: car.reminders, photos: car.photos, carId: car.id) {
-                        sheet = .editService($0)
-                    }
-                case .reminders:
-                    RemindersSection(
-                        reminders: car.reminders,
-                        onLog: { sheet = .logService(reminder: $0) },
-                        onEdit: { sheet = .reminder($0) },
-                        onAdd: { sheet = .reminder(nil) },
-                        onNeverDone: { reminder in Task { await model.markNeverDone(reminder) } }
-                    )
-                case .photos:
-                    PhotosSection(car: car) { Task { await model.load() } }
                 }
-            }
-            // Each section opens at its top, not at the last section's scroll spot.
-            .id(tab)
-            .safeAreaBar(edge: .bottom) {
-                SectionBar(tab: $tab)
+                // Each section opens at its top, not at the last section's scroll spot.
+                .id(tab)
+                .safeAreaBar(edge: .bottom) {
+                    SectionBar(tab: $tab)
+                }
+                // The new tab's list needs a moment to lay out before it can scroll.
+                .task(id: tab) {
+                    guard let id = focus else { return }
+                    focus = nil
+                    try? await Task.sleep(for: .milliseconds(150))
+                    withAnimation { proxy.scrollTo(id, anchor: .center) }
+                }
             }
         }
     }
@@ -562,6 +592,8 @@ private struct SectionBar: View {
 
 private struct CarHeader: View {
     let car: CarDetail
+    // The garage's smaller copy, shown until the full photo arrives.
+    var preview: URL?
     let changingPhoto: Bool
     let onUpdateMileage: () -> Void
 
@@ -574,7 +606,15 @@ private struct CarHeader: View {
                         CachedImage(url: url) { image in
                             image.resizable().scaledToFill()
                         } placeholder: {
-                            Rectangle().fill(.quaternary)
+                            if let preview {
+                                CachedImage(url: preview) { image in
+                                    image.resizable().scaledToFill()
+                                } placeholder: {
+                                    Rectangle().fill(.quaternary)
+                                }
+                            } else {
+                                Rectangle().fill(.quaternary)
+                            }
                         }
                         // A filled photo spills past its frame; keep it from catching taps below.
                         .allowsHitTesting(false)
@@ -616,14 +656,31 @@ private struct CarHeader: View {
 
 // The car page's header photo, name and first sections while it loads.
 private struct CarDetailSkeleton: View {
+    var photo: URL?
+
     var body: some View {
         ThemedList {
             Section {
-                Rectangle()
-                    .fill(.quaternary)
-                    .aspectRatio(16 / 9, contentMode: .fit)
-                    .listRowInsets(EdgeInsets())
-                    .skeleton()
+                if let photo {
+                    // Already cached from the garage card, so it's there at once.
+                    Color.clear
+                        .aspectRatio(16 / 9, contentMode: .fit)
+                        .overlay {
+                            CachedImage(url: photo) { image in
+                                image.resizable().scaledToFill()
+                            } placeholder: {
+                                Rectangle().fill(.quaternary).skeleton()
+                            }
+                        }
+                        .clipped()
+                        .listRowInsets(EdgeInsets())
+                } else {
+                    Rectangle()
+                        .fill(.quaternary)
+                        .aspectRatio(16 / 9, contentMode: .fit)
+                        .listRowInsets(EdgeInsets())
+                        .skeleton()
+                }
                 VStack(alignment: .leading, spacing: 8) {
                     SkeletonBlock(width: 200, height: 22)
                     SkeletonBlock(width: 140)

@@ -15,6 +15,8 @@ final class Session {
 
     private(set) var status: Status
     private(set) var me: Me?
+    // Set when the profile couldn't load and there's none to show yet.
+    private(set) var meError: String?
 
     private let api: APIClient
 
@@ -60,7 +62,15 @@ final class Session {
     }
 
     func loadMe() async {
-        if let me = try? await api.request("me") as Me { self.me = me }
+        do {
+            me = try await api.request("me") as Me
+            meError = nil
+        } catch is CancellationError {
+            return
+        } catch {
+            // Keep showing the profile already loaded if a refresh fails.
+            if me == nil { meError = error.localizedDescription }
+        }
     }
 
     func chooseUsername(_ username: String) async throws {

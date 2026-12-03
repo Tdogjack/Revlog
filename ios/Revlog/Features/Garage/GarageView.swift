@@ -69,7 +69,7 @@ struct GarageView: View {
                 .toolbar {
                     ToolbarItemGroup(placement: .primaryAction) {
                         if !model.cars.isEmpty {
-                            Button("Costs", systemImage: "chart.bar") { path.append(GarageRoute.costs) }
+                            Button("Costs", systemImage: "dollarsign.circle") { path.append(GarageRoute.costs) }
                         }
                         Button("Add car", systemImage: "plus") { addingCar = true }
                     }
@@ -81,7 +81,8 @@ struct GarageView: View {
                     path = NavigationPath()
                     if !car.isEmpty {
                         let name = model.cars.first { $0.id == car }.map { $0.nickname ?? $0.name } ?? "Car"
-                        path.append(CarRoute(id: car, title: name))
+                        let photo = model.cars.first { $0.id == car }.flatMap { $0.photoThumbUrl ?? $0.photoUrl }
+                        path.append(CarRoute(id: car, title: name, photo: photo))
                     }
                 }
                 .sheet(isPresented: $addingCar) {
@@ -139,11 +140,26 @@ struct GarageView: View {
                 Section {
                     ForEach(cars) { car in
                         Button {
-                            path.append(CarRoute(id: car.id, title: car.nickname ?? car.name))
+                            path.append(CarRoute(id: car.id, title: car.nickname ?? car.name, photo: car.photoThumbUrl ?? car.photoUrl))
                         } label: {
                             CarCard(car: car)
                         }
                         .buttonStyle(.plain)
+                        // Dragging needs sight, so VoiceOver gets the same moves as actions.
+                        .accessibilityActions {
+                            if let index = cars.firstIndex(where: { $0.id == car.id }) {
+                                if index > 0 {
+                                    Button("Move up") {
+                                        Task { await model.move(from: IndexSet(integer: index), to: index - 1) }
+                                    }
+                                }
+                                if index < cars.count - 1 {
+                                    Button("Move down") {
+                                        Task { await model.move(from: IndexSet(integer: index), to: index + 2) }
+                                    }
+                                }
+                            }
+                        }
                         .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))
                         .listRowBackground(Color.clear)
                         .listRowSeparator(.hidden)

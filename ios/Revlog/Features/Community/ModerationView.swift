@@ -42,7 +42,13 @@ struct ModerationView: View {
                 }
                 .communityDestinations()
             } else if let loadError {
-                ContentUnavailableView("Can't load the queue", systemImage: "wifi.exclamationmark", description: Text(loadError))
+                ContentUnavailableView {
+                    Label("Can't load the queue", systemImage: "wifi.exclamationmark")
+                } description: {
+                    Text(loadError)
+                } actions: {
+                    Button("Try again") { Task { await load() } }
+                }
             } else {
                 SkeletonList(sections: 2, rows: 3)
             }
@@ -71,6 +77,7 @@ struct ModerationView: View {
     private func load() async {
         do {
             queue = try await APIClient.shared.request("moderation")
+            loadError = nil
         } catch is CancellationError {
             return
         } catch {

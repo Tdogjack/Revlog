@@ -158,7 +158,7 @@ struct RecentActivitySection: View {
                 }
             }
         } header: {
-            SectionLink(title: "Recent activity", link: "Service history", action: onSeeAll)
+            SectionLink(title: "Recent activity", link: "All service", action: onSeeAll)
         }
     }
 
