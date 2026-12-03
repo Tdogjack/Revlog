@@ -7,6 +7,7 @@ import { ConfirmEmailNote } from "@/components/confirm-email-note";
 import { PhotoStrip, type StripPhoto } from "@/components/photo-strip";
 import { editPhotos } from "@/components/photo-editor";
 import { PHOTO_ACCEPT, resizeImage } from "@/lib/resize-image";
+import { useFileDrop } from "@/lib/use-file-drop";
 
 // Photos on the service and mod forms. Editing uploads straight to the saved
 // record; a new one has no id yet, so photos wait here until it's saved.
@@ -98,6 +99,7 @@ function QueuedPhotos({
   const inputRef = useRef<HTMLInputElement>(null);
   const latest = useRef(queued);
   const room = max - queued.length;
+  const drop = useFileDrop(inputRef, { disabled: room <= 0 || preparing });
 
   useEffect(() => {
     latest.current = queued;
@@ -134,7 +136,7 @@ function QueuedPhotos({
   }
 
   return (
-    <div className="mt-3">
+    <div className="mt-3" {...drop.dropProps}>
       <div className="flex flex-wrap gap-2">
         {queued.map((q, i) => (
           <div
@@ -155,7 +157,9 @@ function QueuedPhotos({
           </div>
         ))}
         {room > 0 && (
-          <label className="flex h-16 w-16 shrink-0 cursor-pointer items-center justify-center rounded-md border border-dashed border-graphite text-steel hover:border-steel hover:text-chalk has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-redline">
+          <label
+            className={`flex h-16 w-16 shrink-0 cursor-pointer items-center justify-center rounded-md border border-dashed text-steel hover:border-steel hover:text-chalk has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-redline ${drop.over ? "border-redline text-chalk" : "border-graphite"}`}
+          >
             <ImagePlus className="h-5 w-5" aria-hidden />
             <span className="sr-only">Add photos</span>
             <input

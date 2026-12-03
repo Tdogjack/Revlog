@@ -5,6 +5,7 @@ import { LoaderCircle, ScanText } from "lucide-react";
 import { useAiConsent } from "@/components/ai-consent";
 import { editPhotos } from "@/components/photo-editor";
 import { PHOTO_ACCEPT, resizeImage } from "@/lib/resize-image";
+import { useFileDrop } from "@/lib/use-file-drop";
 
 // "Scan" box at the top of the service and mod forms. Sends the photo to
 // `scan` to be read, then hands the values and the resized photo back to
@@ -25,6 +26,7 @@ export function ReceiptScanner<T>({
   const [done, setDone] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const consent = useAiConsent();
+  const drop = useFileDrop(inputRef, { disabled: scanning });
 
   async function read(chosen: File) {
     setError(null);
@@ -58,7 +60,10 @@ export function ReceiptScanner<T>({
   }
 
   return (
-    <div className="rounded-md border border-graphite bg-carbon p-4">
+    <div
+      className={`rounded-md border bg-carbon p-4 transition-colors ${drop.over ? "border-redline" : "border-graphite"}`}
+      {...drop.dropProps}
+    >
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0 flex-1 basis-56">
           <p className="text-sm text-steel">{intro}</p>

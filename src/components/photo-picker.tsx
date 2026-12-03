@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { Camera } from "lucide-react";
 import { editPhotos } from "@/components/photo-editor";
 import { PHOTO_ACCEPT, toBrowserImage } from "@/lib/resize-image";
+import { useFileDrop } from "@/lib/use-file-drop";
 
 type Props = { label?: string; onChoose?: () => void };
 
@@ -11,6 +12,7 @@ type Props = { label?: string; onChoose?: () => void };
 export function PhotoPicker({ label = "Photo (optional)", onChoose }: Props) {
   const [preview, setPreview] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const drop = useFileDrop(inputRef);
 
   useEffect(
     () => () => {
@@ -20,10 +22,10 @@ export function PhotoPicker({ label = "Photo (optional)", onChoose }: Props) {
   );
 
   return (
-    <div className="text-sm">
+    <div className="text-sm" {...drop.dropProps}>
       <span className="text-steel">{label}</span>
       <div className="mt-1 flex items-center gap-4">
-        <div className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-graphite bg-carbon">
+        <div className={`flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-lg border bg-carbon ${drop.over ? "border-redline" : "border-graphite"}`}>
           {preview ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img src={preview} alt="Chosen photo" className="h-full w-full object-cover" />

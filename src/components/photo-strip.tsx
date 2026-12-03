@@ -14,6 +14,7 @@ import {
 import { removePhoto, replacePhoto, uploadPhoto } from "@/app/garage/[id]/photos/actions";
 import { editPhotos, photoFromUrl } from "@/components/photo-editor";
 import { PHOTO_ACCEPT, resizeImage } from "@/lib/resize-image";
+import { useFileDrop } from "@/lib/use-file-drop";
 
 // `thumb` is the small copy shown in grids and inline; `url` is the full photo
 // for the full-size viewer.
@@ -51,6 +52,7 @@ export function PhotoStrip({
   const [expanded, setExpanded] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const room = canAdd ? max - photos.length : 0;
+  const drop = useFileDrop(inputRef, { disabled: room <= 0 || pending });
 
   async function upload(files: File[]) {
     setError(null);
@@ -120,7 +122,7 @@ export function PhotoStrip({
     !collapsed ? "" : i >= wideShown ? "hidden" : i >= phoneShown ? "hidden sm:block" : "";
 
   return (
-    <div className={size === "small" ? "mt-3" : ""}>
+    <div className={size === "small" ? "mt-3" : ""} {...drop.dropProps}>
       <div
         className={
           size === "large" ? "grid grid-cols-2 gap-2 sm:grid-cols-3" : "flex flex-wrap gap-2"
@@ -146,7 +148,7 @@ export function PhotoStrip({
         ))}
         {room > 0 && (
           <label
-            className={`flex cursor-pointer flex-col items-center justify-center gap-1 border border-dashed border-graphite text-xs text-steel hover:border-steel hover:text-chalk ${thumb} ${size === "small" ? "" : "min-h-24"}`}
+            className={`flex cursor-pointer flex-col items-center justify-center gap-1 border border-dashed text-xs text-steel hover:border-steel hover:text-chalk ${drop.over ? "border-redline text-chalk" : "border-graphite"} ${thumb} ${size === "small" ? "" : "min-h-24"}`}
           >
             <ImagePlus className="h-5 w-5" aria-hidden />
             {size === "large" && <span>{pending ? progress : addLabel}</span>}

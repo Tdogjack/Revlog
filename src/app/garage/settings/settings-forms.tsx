@@ -1,11 +1,19 @@
 "use client";
 
 import Link from "next/link";
-import { startTransition, useActionState, useOptimistic, useState, useTransition } from "react";
+import {
+  startTransition,
+  useActionState,
+  useOptimistic,
+  useRef,
+  useState,
+  useTransition,
+} from "react";
 import { Avatar } from "@/components/avatar";
 import { ConfirmEmailNote } from "@/components/confirm-email-note";
 import { editPhotos } from "@/components/photo-editor";
 import { PHOTO_ACCEPT, resizeImage } from "@/lib/resize-image";
+import { useFileDrop } from "@/lib/use-file-drop";
 import { allowAiScans, stopAiScans } from "../ai-consent-actions";
 import { changeProfilePicture, removeProfilePicture, type SettingsState } from "./actions";
 
@@ -39,6 +47,8 @@ export function ProfilePictureForm({
   const [lastAction, setLastAction] = useState<"save" | "remove" | null>(null);
   const [photoError, setPhotoError] = useState<string | null>(null);
   const pending = saving || removing;
+  const inputRef = useRef<HTMLInputElement>(null);
+  const drop = useFileDrop(inputRef, { disabled: !canUpload || pending });
   const state = photoError
     ? { error: photoError }
     : lastAction === "remove"
@@ -65,7 +75,10 @@ export function ProfilePictureForm({
   }
 
   return (
-    <div className="flex items-center gap-4">
+    <div
+      className={`flex items-center gap-4 rounded-md ${drop.over ? "outline-2 outline-offset-4 outline-dashed outline-redline" : ""}`}
+      {...drop.dropProps}
+    >
       <Avatar src={avatarUrl} name={username} className="h-16 w-16" text="text-2xl" />
       <div className="min-w-0 text-sm">
         <p className="font-semibold text-chalk">@{username}</p>
@@ -74,6 +87,7 @@ export function ProfilePictureForm({
             <label className="flex min-h-9 cursor-pointer items-center text-steel focus-within:text-chalk focus-within:underline hover:text-chalk">
               {saving ? "Uploading…" : avatarUrl ? "Change picture" : "Add a profile picture"}
               <input
+                ref={inputRef}
                 type="file"
                 accept={PHOTO_ACCEPT}
                 className="sr-only"

@@ -7,6 +7,7 @@ import { ConfirmEmailNote } from "@/components/confirm-email-note";
 import { editPhotos, photoFromUrl } from "@/components/photo-editor";
 import { POST_TAGS } from "@/lib/post-tags";
 import { PHOTO_ACCEPT, resizeImage, toBrowserImage } from "@/lib/resize-image";
+import { useFileDrop } from "@/lib/use-file-drop";
 import { orderPhotos, uploadPostPhoto, type PostFormState } from "../actions";
 
 const inputClass = "field mt-1";
@@ -84,6 +85,8 @@ export function ShareForm({
       .map((p) => ({ key: newKey(), kind: "garage", id: p.id, url: p.url, thumb: p.thumb }));
   });
   const room = maxPhotos - entries.length;
+  const uploadRef = useRef<HTMLInputElement>(null);
+  const drop = useFileDrop(uploadRef, { disabled: room <= 0 || !canUpload || pending });
   const editing = !!currentPhotos;
 
   // Free upload previews when they're removed, and the rest when the page closes.
@@ -270,7 +273,7 @@ export function ShareForm({
         />
       </label>
 
-      <div className="text-sm">
+      <div className="text-sm" {...drop.dropProps}>
         <p className="field-label">
           Photos in this post ({entries.length} of up to {maxPhotos})
         </p>
@@ -358,10 +361,11 @@ export function ShareForm({
           ))}
           {room > 0 && canUpload && (
             <li>
-              <label className="flex aspect-square h-full w-full cursor-pointer flex-col items-center justify-center gap-1 rounded-md border border-dashed border-graphite text-xs text-steel hover:border-steel hover:text-chalk has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-redline">
+              <label className={`flex aspect-square h-full w-full cursor-pointer flex-col items-center justify-center gap-1 rounded-md border border-dashed text-xs text-steel hover:border-steel hover:text-chalk has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-redline ${drop.over ? "border-redline text-chalk" : "border-graphite"}`}>
                 <ImagePlus className="h-5 w-5" aria-hidden />
                 Upload photos
                 <input
+                  ref={uploadRef}
                   type="file"
                   accept={PHOTO_ACCEPT}
                   multiple
