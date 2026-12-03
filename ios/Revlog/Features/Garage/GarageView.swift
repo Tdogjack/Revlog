@@ -161,6 +161,8 @@ struct GarageView: View {
                             .padding(.bottom, 24)
                     }
                 }
+                // A plain list draws a hairline under the section, which showed behind the tab bar.
+                .listSectionSeparator(.hidden)
             }
             .listStyle(.plain)
         }
@@ -181,15 +183,54 @@ private struct CarCard: View {
     private var hasPhoto: Bool { car.photoUrl != nil }
 
     var body: some View {
-        Color.clear
-            .aspectRatio(4 / 3, contentMode: .fit)
-            .overlay {
+        // The card is 4:3, but grows taller when large text needs the room.
+        ZStack(alignment: .bottomLeading) {
+            Color.clear.aspectRatio(4 / 3, contentMode: .fit)
+            VStack(alignment: .leading, spacing: 0) {
+                HStack {
+                    if let attention { UrgencyPill(urgency: attention) }
+                    Spacer()
+                    if car.favorite {
+                        Image(systemName: "star.fill")
+                            .foregroundStyle(hasPhoto ? Color.amber : Color.accentColor)
+                            .shadow(radius: 3)
+                            .accessibilityLabel("Favorite")
+                    }
+                }
+                .padding(14)
+                Spacer(minLength: 0)
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(car.nickname ?? car.name)
+                        .font(.title.bold())
+                        .lineLimit(2)
+                    if car.nickname != nil {
+                        Text(car.name)
+                            .font(.subheadline)
+                            .opacity(0.85)
+                            .lineLimit(2)
+                    }
+                    OdometerView(miles: car.currentMileage)
+                        .padding(.top, 2)
+                }
+                .fixedSize(horizontal: false, vertical: true)
+                .foregroundStyle(hasPhoto ? Color.white : Color.primary)
+                .padding(16)
+            }
+        }
+        .frame(maxWidth: .infinity)
+        .background {
+            ZStack {
                 if hasPhoto {
                     CachedImage(url: car.photoThumbUrl ?? car.photoUrl) { image in
                         image.resizable().scaledToFill()
                     } placeholder: {
                         Rectangle().fill(.quaternary)
                     }
+                    LinearGradient(
+                        stops: [.init(color: .black.opacity(0), location: 0.35), .init(color: .black.opacity(0.85), location: 1)],
+                        startPoint: .top,
+                        endPoint: .bottom
+                    )
                 } else {
                     Rectangle()
                         .fill(.quaternary)
@@ -200,48 +241,10 @@ private struct CarCard: View {
                         }
                 }
             }
-            .overlay {
-                if hasPhoto {
-                    LinearGradient(
-                        stops: [.init(color: .black.opacity(0), location: 0.35), .init(color: .black.opacity(0.85), location: 1)],
-                        startPoint: .top,
-                        endPoint: .bottom
-                    )
-                }
-            }
-            .overlay(alignment: .top) {
-                HStack {
-                    if let attention { UrgencyPill(urgency: attention) }
-                    Spacer()
-                    if car.favorite {
-                        Image(systemName: "star.fill")
-                            .foregroundStyle(.tint)
-                            .shadow(radius: 3)
-                            .accessibilityLabel("Favorite")
-                    }
-                }
-                .padding(14)
-            }
-            .overlay(alignment: .bottomLeading) {
-                VStack(alignment: .leading, spacing: 6) {
-                    Text(car.nickname ?? car.name)
-                        .font(.title.bold())
-                        .lineLimit(1)
-                    if car.nickname != nil {
-                        Text(car.name)
-                            .font(.subheadline)
-                            .opacity(0.85)
-                            .lineLimit(1)
-                    }
-                    OdometerView(miles: car.currentMileage)
-                        .padding(.top, 2)
-                }
-                .foregroundStyle(hasPhoto ? Color.white : Color.primary)
-                .padding(16)
-            }
-            .clipShape(.rect(cornerRadius: 24))
-            .contentShape(.rect(cornerRadius: 24))
-            .accessibilityElement(children: .combine)
+        }
+        .clipShape(.rect(cornerRadius: 24))
+        .contentShape(.rect(cornerRadius: 24))
+        .accessibilityElement(children: .combine)
     }
 }
 
@@ -250,7 +253,7 @@ private struct UrgencyPill: View {
 
     var body: some View {
         let label = urgency.status.label
-        Text(urgency.count > 1 ? "\(urgency.count) \(label.lowercased())" : label)
+        Text(urgency.count > 0 ? "\(urgency.count) \(label.lowercased())" : label)
             .font(.subheadline.weight(.semibold))
             .foregroundStyle(urgency.status.color)
             .padding(.horizontal, 10)
@@ -265,6 +268,22 @@ struct OdometerView: View {
     let miles: Int
 
     var body: some View {
+        OdometerWheels(miles: miles)
+            // Six wheels past this size no longer fit across a card. Capped out
+            // here so the wheels' scaled sizes see the cap too.
+            .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("\(miles.formatted()) miles")
+    }
+}
+
+private struct OdometerWheels: View {
+    let miles: Int
+    // The wheels grow with the text inside them.
+    @ScaledMetric(relativeTo: .title3) private var wheelWidth = 26
+    @ScaledMetric(relativeTo: .title3) private var wheelHeight = 34
+
+    var body: some View {
         let digits = Array(String(max(0, miles)).leftPad(to: 6))
         let firstReal = digits.firstIndex { $0 != "0" } ?? digits.count - 1
         HStack(spacing: 4) {
@@ -273,9 +292,9 @@ struct OdometerView: View {
                 Text(String(digits[index]))
                     .font(.system(.title3, design: .monospaced).weight(.medium))
                     .foregroundStyle(last ? Color.black : Color.white.opacity(index < firstReal ? 0.4 : 1))
-                    .frame(width: 26, height: 34)
+                    .frame(width: wheelWidth, height: wheelHeight)
                     .background(
-                        last ? AnyShapeStyle(Color.accentColor) : AnyShapeStyle(Color.white.opacity(0.14)),
+                        last ? AnyShapeStyle(Color.amber) : AnyShapeStyle(Color.white.opacity(0.14)),
                         in: .rect(cornerRadius: 6)
                     )
             }
@@ -283,8 +302,6 @@ struct OdometerView: View {
                 .font(.title3)
                 .padding(.leading, 4)
         }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(miles.formatted()) miles")
     }
 }
 
