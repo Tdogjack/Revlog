@@ -2,93 +2,77 @@ import PhotosUI
 import SwiftUI
 import UIKit
 
-// The scan panel at the top of the service and mod forms. Reads a photo and
-// hands the values back for the person to check; nothing is saved here.
-struct ScanBox<Result: Decodable>: View {
+// Everything a scan needs between the button and the result. The form owns it
+// so the photo picker, camera, and consent sheet hang off the form itself:
+// presented from a row inside the Form, the photo picker closed itself the
+// first time it opened.
+@MainActor
+@Observable
+final class ScanFlow<Result: Decodable> {
+    enum Source { case camera, library }
+
     let path: String
-    let label: String
-    let intro: String
-    let canUpload: Bool
-    let onScanned: (Result, UploadPhoto) -> Void
+    private let onScanned: (Result, UploadPhoto) -> Void
 
-    @Environment(Session.self) private var session
-    @State private var choosing = false
-    @State private var usingCamera = false
-    @State private var picked: PhotosPickerItem?
-    @State private var askingConsent = false
-    @State private var pendingSource: Source?
-    @State private var scanning = false
-    @State private var done = false
-    @State private var errorMessage: String?
+    var choosing = false
+    var usingCamera = false
+    var askingConsent = false
+    var picked: PhotosPickerItem?
+    private(set) var scanning = false
+    private(set) var done = false
+    var errorMessage: String?
+    private var pendingSource: Source?
+    private var consentGiven = false
 
-    private enum Source { case camera, library }
+    init(path: String, onScanned: @escaping (Result, UploadPhoto) -> Void) {
+        self.path = path
+        self.onScanned = onScanned
+    }
 
-    var body: some View {
-        Section {
-            if canUpload {
-                Menu {
-                    if UIImagePickerController.isSourceTypeAvailable(.camera) {
-                        Button("Take photo", systemImage: "camera") { start(.camera) }
-                    }
-                    Button("Choose from library", systemImage: "photo.on.rectangle") { start(.library) }
-                } label: {
-                    Label(scanning ? "Reading photo…" : label, systemImage: "doc.viewfinder")
-                        .busy(scanning)
-                }
-                .disabled(scanning)
-            } else {
-                Label("Confirm your email to scan photos. Resend the link from Account.", systemImage: "doc.viewfinder")
-                    .foregroundStyle(.secondary)
-            }
-        } footer: {
-            if let errorMessage {
-                Text(errorMessage).foregroundStyle(.red)
-            } else if done {
-                Text("Filled in from the photo. Check each field before saving.").foregroundStyle(.green)
-            } else {
-                Text("\(intro) Scans are read by Anthropic's AI.")
-            }
+    func start(_ source: Source, hasConsent: Bool) {
+        errorMessage = nil
+        done = false
+        if hasConsent {
+            open(source)
+        } else {
+            pendingSource = source
+            consentGiven = false
+            askingConsent = true
         }
-        .photosPicker(isPresented: $choosing, selection: $picked, matching: .images)
-        .onChange(of: picked) { _, item in
-            guard let item else { return }
-            picked = nil
-            Task {
-                do {
-                    await scan(try await PhotoPrep.load(item))
-                } catch {
-                    errorMessage = error.localizedDescription
-                }
-            }
-        }
-        .fullScreenCover(isPresented: $usingCamera) {
-            CameraPicker { image in
-                guard let image else { return }
-                Task {
-                    do {
-                        await scan(try PhotoPrep.prepare(image))
-                    } catch {
-                        errorMessage = error.localizedDescription
-                    }
-                }
-            }
-            .ignoresSafeArea()
-        }
-        .sheet(isPresented: $askingConsent) {
-            AIConsentSheet {
-                if let source = pendingSource { open(source) }
+    }
+
+    func consentAllowed() {
+        consentGiven = true
+    }
+
+    // Runs once the consent sheet is fully gone, so the picker isn't presented
+    // while the sheet is still animating away.
+    func consentSheetClosed() {
+        defer { pendingSource = nil }
+        guard consentGiven, let source = pendingSource else { return }
+        open(source)
+    }
+
+    func pickedChanged(_ item: PhotosPickerItem?) {
+        guard let item else { return }
+        picked = nil
+        Task {
+            do {
+                await scan(try await PhotoPrep.load(item))
+            } catch {
+                errorMessage = error.localizedDescription
             }
         }
     }
 
-    private func start(_ source: Source) {
-        errorMessage = nil
-        done = false
-        if session.me?.aiConsent == true {
-            open(source)
-        } else {
-            pendingSource = source
-            askingConsent = true
+    func cameraFinished(_ image: UIImage?) {
+        guard let image else { return }
+        Task {
+            do {
+                await scan(try PhotoPrep.prepare(image))
+            } catch {
+                errorMessage = error.localizedDescription
+            }
         }
     }
 
@@ -109,6 +93,75 @@ struct ScanBox<Result: Decodable>: View {
         } catch {
             errorMessage = error.localizedDescription
         }
+    }
+}
+
+// The scan panel at the top of the service and mod forms. Reads a photo and
+// hands the values back for the person to check; nothing is saved here.
+// Pair it with .scanPresenters(flow) on the form.
+struct ScanBox<Result: Decodable>: View {
+    let flow: ScanFlow<Result>
+    let label: String
+    let intro: String
+    let canUpload: Bool
+
+    @Environment(Session.self) private var session
+
+    var body: some View {
+        Section {
+            if canUpload {
+                Menu {
+                    if UIImagePickerController.isSourceTypeAvailable(.camera) {
+                        Button("Take photo", systemImage: "camera") { start(.camera) }
+                    }
+                    Button("Choose from library", systemImage: "photo.on.rectangle") { start(.library) }
+                } label: {
+                    Label(flow.scanning ? "Reading photo…" : label, systemImage: "doc.viewfinder")
+                        .busy(flow.scanning)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .contentShape(.rect)
+                }
+                .disabled(flow.scanning)
+            } else {
+                Label("Confirm your email to scan photos. Resend the link from Account.", systemImage: "doc.viewfinder")
+                    .foregroundStyle(.secondary)
+            }
+        } footer: {
+            if let errorMessage = flow.errorMessage {
+                Text(errorMessage).foregroundStyle(.red)
+            } else if flow.done {
+                Text("Filled in from the photo. Check each field before saving.").foregroundStyle(.green)
+            } else {
+                Text("\(intro) Scans are read by Anthropic's AI.")
+            }
+        }
+    }
+
+    private func start(_ source: ScanFlow<Result>.Source) {
+        flow.start(source, hasConsent: session.me?.aiConsent == true)
+    }
+}
+
+private struct ScanPresenters<Result: Decodable>: ViewModifier {
+    @Bindable var flow: ScanFlow<Result>
+
+    func body(content: Content) -> some View {
+        content
+            .photosPicker(isPresented: $flow.choosing, selection: $flow.picked, matching: .images)
+            .onChange(of: flow.picked) { _, item in flow.pickedChanged(item) }
+            .fullScreenCover(isPresented: $flow.usingCamera) {
+                CameraPicker { flow.cameraFinished($0) }
+                    .ignoresSafeArea()
+            }
+            .sheet(isPresented: $flow.askingConsent, onDismiss: flow.consentSheetClosed) {
+                AIConsentSheet { flow.consentAllowed() }
+            }
+    }
+}
+
+extension View {
+    func scanPresenters<Result: Decodable>(_ flow: ScanFlow<Result>) -> some View {
+        modifier(ScanPresenters(flow: flow))
     }
 }
 

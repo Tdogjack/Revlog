@@ -6,6 +6,7 @@ struct ServiceFormView: View {
     let canUpload: Bool
 
     @State private var model: ServiceFormModel
+    @State private var scan: ScanFlow<ScannedReceipt>
     @State private var confirmingDiscard = false
     @State private var confirmingDelete = false
     @Environment(\.dismiss) private var dismiss
@@ -22,26 +23,28 @@ struct ServiceFormView: View {
         self.onSaved = onSaved
         self.photos = photos
         self.canUpload = canUpload
-        _model = State(initialValue: ServiceFormModel(
+        let model = ServiceFormModel(
             carId: carId,
             currentMileage: currentMileage,
             reminder: reminder,
             record: record
-        ))
+        )
+        _model = State(initialValue: model)
+        _scan = State(initialValue: ScanFlow(path: "scans/receipt") { scan, photo in
+            model.apply(scan, photo: photo)
+        })
     }
 
     var body: some View {
         NavigationStack {
             ThemedForm {
                 if !model.isEditing {
-                    ScanBox<ScannedReceipt>(
-                        path: "scans/receipt",
+                    ScanBox(
+                        flow: scan,
                         label: "Scan a receipt",
                         intro: "Scan a receipt and the form fills itself in.",
                         canUpload: canUpload
-                    ) { scan, photo in
-                        model.apply(scan, photo: photo)
-                    }
+                    )
                 }
                 serviceSection
                 if !model.extras.isEmpty {
@@ -97,6 +100,7 @@ struct ServiceFormView: View {
             .toolbar { toolbar }
             .task { await model.loadTypes() }
             .interactiveDismissDisabled(model.hasChanges || model.isSaving)
+            .scanPresenters(scan)
         }
     }
 
