@@ -448,21 +448,8 @@ private struct PostPhotoViewer: View {
 
     var body: some View {
         NavigationStack {
-            TabView(selection: $currentId) {
-                ForEach(photos) { photo in
-                    CachedImage(url: photo.url) { image in
-                        image.resizable().scaledToFit()
-                    } placeholder: {
-                        Rectangle()
-                            .fill(.quaternary)
-                            .aspectRatio(4 / 3, contentMode: .fit)
-                            .skeleton()
-                    }
-                    .tag(photo.id)
-                }
-            }
-            .tabViewStyle(.page(indexDisplayMode: photos.count > 1 ? .always : .never))
-            .background(.black)
+            PhotoPager(photos: photos.map(PagerPhoto.init), currentId: $currentId)
+                .background(.black)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button(role: .close) { dismiss() }

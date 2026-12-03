@@ -185,24 +185,8 @@ private struct PhotoViewer: View {
 
     var body: some View {
         NavigationStack {
-            TabView(selection: $currentId) {
-                ForEach(photos) { photo in
-                    CachedImage(url: photo.url) { image in
-                        image.resizable().scaledToFit()
-                    } placeholder: {
-                        // The grid already loaded the small copy, so show it while the full one arrives.
-                        CachedImage(url: photo.thumbUrl) { image in
-                            image.resizable().scaledToFit()
-                        } placeholder: {
-                            Color.clear
-                        }
-                        .busy(true)
-                    }
-                    .tag(photo.id)
-                }
-            }
-            .tabViewStyle(.page(indexDisplayMode: photos.count > 1 ? .always : .never))
-            .background(.black)
+            PhotoPager(photos: photos.map(PagerPhoto.init), currentId: $currentId)
+                .background(.black)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button(role: .close) { dismiss() }
