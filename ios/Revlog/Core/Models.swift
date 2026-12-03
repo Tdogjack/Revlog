@@ -85,6 +85,9 @@ nonisolated struct CarReminder: Codable, Identifiable, Sendable {
     let intervalMonths: Int?
     let status: ReminderStatus
     let due: String
+    // Share of the interval gone by, past 1 when overdue. Nil with nothing to
+    // count from, and from older servers.
+    let used: Double?
     let lastDoneOn: String?
     let lastDoneMileage: Int?
 }
@@ -134,6 +137,14 @@ nonisolated struct CarMod: Codable, Identifiable, Sendable {
     let installedMileage: Int?
     let notes: String?
     let parts: [CarPart]
+
+    func with(status: ModStatus) -> CarMod {
+        CarMod(
+            id: id, part: part, brand: brand, category: category, categoryLabel: categoryLabel,
+            status: status, cost: cost, installedOn: installedOn, installedMileage: installedMileage,
+            notes: notes, parts: parts
+        )
+    }
 }
 
 nonisolated struct CarPhoto: Codable, Identifiable, Sendable {
