@@ -124,9 +124,7 @@ struct ReminderSettingsView: View {
                 Section {
                     LabeledContent("Due soon at") {
                         HStack(spacing: 2) {
-                            TextField("Percent", text: $model.percent, prompt: Text("80"))
-                                .keyboardType(.numberPad)
-                                .multilineTextAlignment(.trailing)
+                            TrailingNumberField("Percent", text: $model.percent, prompt: "80")
                             Text("%").foregroundStyle(.secondary)
                         }
                     }
