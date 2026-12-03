@@ -10,20 +10,22 @@ struct TrailingNumberField: View {
     let title: String
     @Binding var text: String
     var prompt: String?
+    var keyboard: UIKeyboardType
 
     @FocusState private var focused: Bool
 
-    init(_ title: String, text: Binding<String>, prompt: String? = nil) {
+    init(_ title: String, text: Binding<String>, prompt: String? = nil, keyboard: UIKeyboardType = .numberPad) {
         self.title = title
         _text = text
         self.prompt = prompt
+        self.keyboard = keyboard
     }
 
     var body: some View {
         HStack(spacing: 0) {
             Spacer(minLength: 0)
             TextField(title, text: $text, prompt: prompt.map { Text($0) })
-                .keyboardType(.numberPad)
+                .keyboardType(keyboard)
                 .multilineTextAlignment(.trailing)
                 .fixedSize()
                 .focused($focused)

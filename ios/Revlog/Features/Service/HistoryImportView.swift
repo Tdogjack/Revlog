@@ -360,14 +360,10 @@ private struct HistoryRowEditor: View {
                         displayedComponents: .date
                     )
                     LabeledContent("Mileage") {
-                        TextField("Mileage", text: $row.mileage, prompt: Text("Optional"))
-                            .keyboardType(.numberPad)
-                            .multilineTextAlignment(.trailing)
+                        TrailingNumberField("Mileage", text: $row.mileage, prompt: "Optional")
                     }
                     LabeledContent("Cost") {
-                        TextField("Cost", text: $row.cost, prompt: Text("Optional"))
-                            .keyboardType(.decimalPad)
-                            .multilineTextAlignment(.trailing)
+                        TrailingNumberField("Cost", text: $row.cost, prompt: "Optional", keyboard: .decimalPad)
                     }
                     LabeledContent("Shop") {
                         TextField("Shop", text: $row.shop, prompt: Text("Optional"))

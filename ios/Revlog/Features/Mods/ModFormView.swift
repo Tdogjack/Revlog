@@ -157,13 +157,11 @@ struct ModFormView: View {
                     displayedComponents: .date
                 )
                 LabeledContent("Mileage") {
-                    TextField(
+                    TrailingNumberField(
                         "Mileage at install",
                         text: $model.installedMileage,
-                        prompt: Text(model.currentMileage.formatted())
+                        prompt: model.currentMileage.formatted()
                     )
-                    .keyboardType(.numberPad)
-                    .multilineTextAlignment(.trailing)
                 }
             }
         }
@@ -172,9 +170,7 @@ struct ModFormView: View {
     private var costSection: some View {
         Section {
             LabeledContent(model.isPlanned ? "Estimated cost" : "Cost") {
-                TextField("Cost", text: $model.cost, prompt: Text("Parts total"))
-                    .keyboardType(.decimalPad)
-                    .multilineTextAlignment(.trailing)
+                TrailingNumberField("Cost", text: $model.cost, prompt: "Parts total", keyboard: .decimalPad)
             }
         } footer: {
             Text("Leave cost blank to use the total of the parts below.")
