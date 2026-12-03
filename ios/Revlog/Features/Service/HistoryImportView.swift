@@ -165,6 +165,7 @@ struct HistoryImportView: View {
     @State private var picked: PhotosPickerItem?
     @State private var askingConsent = false
     @State private var pendingAI: (() -> Void)?
+    @State private var aiAllowed = false
     @State private var editing: HistoryRow?
     @Environment(Session.self) private var session
     @Environment(\.dismiss) private var dismiss
@@ -280,8 +281,12 @@ struct HistoryImportView: View {
                     Task { await model.readFile(url, sheet: sheet) }
                 }
             }
-            .sheet(isPresented: $askingConsent) {
-                AIConsentSheet { pendingAI?() }
+            .sheet(isPresented: $askingConsent, onDismiss: {
+                // Open the picker only once the consent sheet is gone.
+                if aiAllowed { pendingAI?() }
+                pendingAI = nil
+            }) {
+                AIConsentSheet { aiAllowed = true }
             }
             .sheet(item: $editing) { row in
                 HistoryRowEditor(row: row, types: model.types) { updated in
@@ -302,6 +307,7 @@ struct HistoryImportView: View {
             then()
         } else {
             pendingAI = then
+            aiAllowed = false
             askingConsent = true
         }
     }

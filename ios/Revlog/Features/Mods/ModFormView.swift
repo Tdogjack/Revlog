@@ -6,6 +6,7 @@ struct ModFormView: View {
     let canUpload: Bool
 
     @State private var model: ModFormModel
+    @State private var scan: ScanFlow<ScannedMod>
     @State private var confirmingDiscard = false
     @State private var confirmingDelete = false
     @Environment(\.dismiss) private var dismiss
@@ -21,21 +22,23 @@ struct ModFormView: View {
         self.onSaved = onSaved
         self.photos = photos
         self.canUpload = canUpload
-        _model = State(initialValue: ModFormModel(carId: carId, currentMileage: currentMileage, mod: mod))
+        let model = ModFormModel(carId: carId, currentMileage: currentMileage, mod: mod)
+        _model = State(initialValue: model)
+        _scan = State(initialValue: ScanFlow(path: "scans/mod") { scan, photo in
+            model.apply(scan, photo: photo)
+        })
     }
 
     var body: some View {
         NavigationStack {
             ThemedForm {
                 if !model.isEditing {
-                    ScanBox<ScannedMod>(
-                        path: "scans/mod",
+                    ScanBox(
+                        flow: scan,
                         label: "Scan an order or listing",
                         intro: "Scan an order email, receipt, or product listing and the form fills itself in.",
                         canUpload: canUpload
-                    ) { scan, photo in
-                        model.apply(scan, photo: photo)
-                    }
+                    )
                 }
                 partSection
                 if let options = model.options {
@@ -98,6 +101,7 @@ struct ModFormView: View {
             .task { await model.loadOptions() }
             .interactiveDismissDisabled(model.hasChanges || model.isSaving)
             .animation(.default, value: model.isPlanned)
+            .scanPresenters(scan)
         }
     }
 
