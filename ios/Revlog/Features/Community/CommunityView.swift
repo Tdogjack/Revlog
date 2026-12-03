@@ -140,8 +140,18 @@ struct CommunityView: View {
         }
     }
 
+    // The label of the post type being shown, when one is picked.
+    private var tagLabel: String? {
+        guard !model.tag.isEmpty else { return nil }
+        return model.options?.tags.first { $0.value == model.tag }?.label ?? model.tag
+    }
+
     private func filterMenu(_ options: CommunityOptions) -> some View {
-        Menu("Sort and filter", systemImage: "line.3.horizontal.decrease") {
+        // Filled while a post type is picked, so an emptier feed has a visible reason.
+        Menu(
+            "Sort and filter",
+            systemImage: model.tag.isEmpty ? "line.3.horizontal.decrease" : "line.3.horizontal.decrease.circle.fill"
+        ) {
             Picker("Sort", selection: $model.sort) {
                 ForEach(options.sorts, id: \.value) { Text($0.label).tag($0.value) }
             }
@@ -149,7 +159,11 @@ struct CommunityView: View {
                 Text("All posts").tag("")
                 ForEach(options.tags, id: \.value) { Text($0.label).tag($0.value) }
             }
+            if !model.tag.isEmpty {
+                Button("Show all posts", systemImage: "xmark") { model.tag = "" }
+            }
         }
+        .accessibilityValue(tagLabel.map { "Showing \($0)" } ?? "")
     }
 
     @ViewBuilder
@@ -164,11 +178,20 @@ struct CommunityView: View {
             }
         } else if !model.hasLoaded {
             FeedSkeleton()
+        } else if model.posts.isEmpty, let tagLabel, model.query.isEmpty {
+            ContentUnavailableView {
+                Label("No \(tagLabel.lowercased()) posts", systemImage: "line.3.horizontal.decrease.circle")
+            } description: {
+                Text("Nothing has been posted with this type yet.")
+            } actions: {
+                Button("Show all posts") { model.tag = "" }
+                    .buttonStyle(.borderedProminent)
+            }
         } else if model.posts.isEmpty {
             ContentUnavailableView {
                 Label(model.query.isEmpty ? "No posts yet" : "No posts found", systemImage: "person.3")
             } description: {
-                Text(model.query.isEmpty ? "Share your car's progress, a mod, or a question." : "Try different words.")
+                Text(model.query.isEmpty ? "Share your car's progress, a mod, or a question." : model.tag.isEmpty ? "Try different words." : "Try different words, or show all posts from the filter menu.")
             } actions: {
                 if model.query.isEmpty {
                     Button("New post") { composing = true }

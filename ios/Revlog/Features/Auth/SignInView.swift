@@ -3,6 +3,7 @@ import SwiftUI
 
 struct SignInView: View {
     @Environment(Session.self) private var session
+    @Environment(\.colorScheme) private var colorScheme
     @State private var email = ""
     @State private var password = ""
     @State private var isSigningIn = false
@@ -46,7 +47,10 @@ struct SignInView: View {
                     } onCompletion: { result in
                         Task { await finishApple(result) }
                     }
-                    .signInWithAppleButtonStyle(.black)
+                    // White on dark backgrounds and black on light, as Apple's guidelines ask.
+                    .signInWithAppleButtonStyle(colorScheme == .dark ? .white : .black)
+                    // The style is read once, so a theme change rebuilds the button.
+                    .id(colorScheme)
                     .frame(height: 48)
                     .listRowInsets(EdgeInsets())
                     .disabled(isSigningIn)

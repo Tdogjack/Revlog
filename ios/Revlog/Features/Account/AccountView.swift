@@ -12,6 +12,7 @@ struct AccountView: View {
     @State private var avatarItem: PhotosPickerItem?
     @State private var savingAvatar = false
     @State private var avatarError: String?
+    @State private var confirmingAvatarRemoval = false
     @AppStorage(Appearance.storageKey) private var appearance = Appearance.system
 
     var body: some View {
@@ -43,11 +44,22 @@ struct AccountView: View {
                         NavigationLink {
                             CostsView()
                         } label: {
-                            Label("Costs", systemImage: "chart.bar")
+                            Label("Costs", systemImage: "dollarsign.circle")
                         }
                     }
                     CommunityLinks(me: me)
                     settings(me)
+                } else if let meError = session.meError {
+                    // Log out and the links below stay usable while the profile is missing.
+                    Section {
+                        ContentUnavailableView {
+                            Label("Can't load your account", systemImage: "wifi.exclamationmark")
+                        } description: {
+                            Text(meError)
+                        } actions: {
+                            Button("Try again") { Task { await session.loadMe() } }
+                        }
+                    }
                 } else {
                     SkeletonSections(sections: 3, rows: 2)
                 }
@@ -82,6 +94,13 @@ struct AccountView: View {
                 guard let item else { return }
                 avatarItem = nil
                 Task { await saveAvatar(item) }
+            }
+            .confirmationDialog("Remove your profile picture?", isPresented: $confirmingAvatarRemoval, titleVisibility: .visible) {
+                Button("Remove picture", role: .destructive) {
+                    Task { await removeAvatar() }
+                }
+            } message: {
+                Text("Your posts and comments show your initial instead.")
             }
             .alert("Profile picture not changed", isPresented: Binding(
                 get: { avatarError != nil },
@@ -145,7 +164,7 @@ struct AccountView: View {
                 }
                 if me.avatarUrl != nil {
                     Button("Remove picture", systemImage: "trash", role: .destructive) {
-                        Task { await removeAvatar() }
+                        confirmingAvatarRemoval = true
                     }
                 }
             } label: {
