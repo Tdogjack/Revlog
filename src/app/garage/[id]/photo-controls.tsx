@@ -4,6 +4,7 @@ import { startTransition, useActionState, useRef, useState } from "react";
 import { ConfirmEmailNote } from "@/components/confirm-email-note";
 import { editPhotos, photoFromUrl } from "@/components/photo-editor";
 import { PHOTO_ACCEPT, resizeImage, withResizedPhoto } from "@/lib/resize-image";
+import { useFileDrop } from "@/lib/use-file-drop";
 import { changeVehiclePhoto, removeVehiclePhoto } from "../actions";
 
 // "Change photo" opens the crop and rotate editor, then uploads.
@@ -25,6 +26,8 @@ export function PhotoControls({
   );
   const [photoError, setPhotoError] = useState<string | null>(null);
   const formRef = useRef<HTMLFormElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const drop = useFileDrop(inputRef, { disabled: !canUpload || pending });
   const error = photoError ?? state?.error;
 
   async function submit(formData: FormData) {
@@ -69,13 +72,17 @@ export function PhotoControls({
   }
 
   return (
-    <div className="text-sm">
+    <div
+      className={`rounded-md text-sm ${drop.over ? "outline-2 outline-offset-4 outline-dashed outline-redline" : ""}`}
+      {...drop.dropProps}
+    >
       <div className="flex flex-wrap items-center gap-4">
         {canUpload ? (
           <form ref={formRef} action={submit}>
             <label className="flex min-h-9 cursor-pointer items-center text-steel focus-within:text-chalk focus-within:underline hover:text-chalk">
               {pending ? "Uploading…" : hasPhoto ? "Change photo" : "Add a photo"}
               <input
+                ref={inputRef}
                 type="file"
                 name="photo"
                 accept={PHOTO_ACCEPT}

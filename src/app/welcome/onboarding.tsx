@@ -27,6 +27,7 @@ import { editPhotos } from "@/components/photo-editor";
 import { VehicleForm } from "@/app/garage/new/vehicle-form";
 import type { Goal } from "@/lib/onboarding";
 import { PHOTO_ACCEPT, toBrowserImage, withResizedPhoto } from "@/lib/resize-image";
+import { useFileDrop } from "@/lib/use-file-drop";
 import {
   saveStarterCar,
   saveStarterPhoto,
@@ -463,6 +464,7 @@ function PhotoStep({
   const [error, setError] = useState<string | null>(null);
   const [saving, startSaving] = useTransition();
   const inputRef = useRef<HTMLInputElement>(null);
+  const drop = useFileDrop(inputRef, { disabled: !canUpload || saving });
 
   async function choose(picked: File | undefined) {
     setError(null);
@@ -515,7 +517,12 @@ function PhotoStep({
       <StepHeading headingRef={headingRef} title="Add a photo of it">
         It leads your car&apos;s page and the build you share.
       </StepHeading>
-      <PhotoFrame car={car} src={preview} />
+      <div
+        className={`rounded-lg ${drop.over ? "outline-2 outline-offset-4 outline-dashed outline-redline" : ""}`}
+        {...drop.dropProps}
+      >
+        <PhotoFrame car={car} src={preview} />
+      </div>
       <div className="mt-6 space-y-3">
         {!canUpload ? (
           <>
