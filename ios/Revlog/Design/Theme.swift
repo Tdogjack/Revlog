@@ -32,6 +32,9 @@ extension Color {
     static let page = Color(light: .systemGroupedBackground, dark: 0x1C1C1E)
     // A list row or card sitting on the page.
     static let panel = Color(light: .secondarySystemGroupedBackground, dark: 0x252527)
+    // Hazard amber in both modes, for marks that always sit on a dark photo.
+    // The accent itself darkens in light mode so text on white stays readable.
+    static let amber = Color(red: 0xF2 / 255, green: 0xA9 / 255, blue: 0)
 }
 
 // A row background set on the List itself never reaches the rows, so these

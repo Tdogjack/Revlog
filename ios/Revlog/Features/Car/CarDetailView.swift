@@ -471,7 +471,7 @@ struct CarDetailView: View {
                     Section {
                         Button("Add mod", systemImage: "plus") { sheet = .addMod }
                         if let buildPostId = car.buildPostId {
-                            Button("View public build", systemImage: "person.3") { path.append(PostRoute.post(buildPostId)) }
+                            Button("View public build", systemImage: "globe") { path.append(PostRoute.post(buildPostId)) }
                         } else {
                             Button("Post your build", systemImage: "square.and.arrow.up") { sheet = .build }
                         }
@@ -496,16 +496,67 @@ struct CarDetailView: View {
                     PhotosSection(car: car) { Task { await model.load() } }
                 }
             }
+            // Each section opens at its top, not at the last section's scroll spot.
+            .id(tab)
             .safeAreaBar(edge: .bottom) {
-                Picker("Section", selection: $tab) {
-                    ForEach(CarTab.allCases) { Text($0.rawValue).tag($0) }
-                }
-                .pickerStyle(.segmented)
-                .controlSize(.large)
-                .padding(.horizontal)
-                .padding(.vertical, 8)
+                SectionBar(tab: $tab)
             }
         }
+    }
+}
+
+// The car's sections as a segmented control. When the five labels don't fit
+// (a narrow phone or large text), it becomes a menu showing the current one.
+private struct SectionBar: View {
+    @Binding var tab: CarTab
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @State private var width: CGFloat = 0
+
+    // Below this "Reminders" truncates. The segments size to the widest label,
+    // so ViewThatFits picks the menu even where they'd fit; measured instead.
+    private static let segmentsMinWidth: CGFloat = 360
+
+    var body: some View {
+        Group {
+            // Segment labels stay one size, so large text gets the menu instead.
+            if dynamicTypeSize.isAccessibilitySize || (width > 0 && width < Self.segmentsMinWidth) {
+                menu
+            } else {
+                segments
+            }
+        }
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
+        .padding(.horizontal)
+        .padding(.vertical, 8)
+    }
+
+    private var segments: some View {
+        Picker("Section", selection: $tab) {
+            ForEach(CarTab.allCases) { Text($0.rawValue).tag($0) }
+        }
+        .pickerStyle(.segmented)
+        .controlSize(.large)
+    }
+
+    private var menu: some View {
+        Menu {
+            Picker("Section", selection: $tab) {
+                ForEach(CarTab.allCases) { Text($0.rawValue).tag($0) }
+            }
+            .pickerStyle(.inline)
+        } label: {
+            HStack {
+                Text(tab.rawValue)
+                Spacer()
+                Image(systemName: "chevron.up.chevron.down")
+                    .foregroundStyle(.secondary)
+            }
+            .frame(maxWidth: .infinity)
+        }
+        .buttonStyle(.glass)
+        .controlSize(.large)
+        .accessibilityLabel("Section")
+        .accessibilityValue(tab.rawValue)
     }
 }
 

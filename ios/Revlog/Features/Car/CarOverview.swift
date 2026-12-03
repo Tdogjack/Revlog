@@ -130,7 +130,8 @@ struct RecentActivitySection: View {
 
     private var items: [Item] {
         let records = car.records.map(Item.record)
-        let mods = car.mods.filter { $0.installedOn != nil }.map(Item.mod)
+        // A planned mod can carry a date before it's on the car; it isn't activity yet.
+        let mods = car.mods.filter { $0.status != .planned && $0.installedOn != nil }.map(Item.mod)
         return (records + mods).sorted { $0.date > $1.date }.prefix(5).map { $0 }
     }
 
