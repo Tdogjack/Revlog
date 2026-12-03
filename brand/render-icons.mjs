@@ -22,7 +22,9 @@ async function inset(svg, size, scale) {
 }
 
 // iOS rejects app icons with an alpha channel, so flatten the full icon.
-await png(icon, 1024).flatten({ background: "#1c1c1e" }).toFile(out("mobile/assets/images/icon.png"));
+for (const p of ["mobile/assets/images/icon.png", "ios/Revlog/Assets.xcassets/AppIcon.appiconset/icon.png", "ios/Revlog/Assets.xcassets/Logo.imageset/logo.png"]) {
+  await png(icon, 1024).flatten({ background: "#1c1c1e" }).toFile(out(p));
+}
 await (await inset(mark, 1024, 0.66)).toFile(out("mobile/assets/images/android-icon-foreground.png"));
 await (await inset(mono, 1024, 0.66)).toFile(out("mobile/assets/images/android-icon-monochrome.png"));
 await png(mark, 512).toFile(out("mobile/assets/images/splash-icon.png"));
