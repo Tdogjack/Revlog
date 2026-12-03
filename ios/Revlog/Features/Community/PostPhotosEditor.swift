@@ -106,6 +106,11 @@ struct PostPhotosEditor: View {
                                     .padding(4)
                                 }
                                 .contextMenu {
+                                    if case .upload(_, _, let preview) = entry {
+                                        Button("Edit photo", systemImage: "crop.rotate") {
+                                            Task { await edit(entry.id, preview) }
+                                        }
+                                    }
                                     if index > 0 {
                                         Button("Make cover", systemImage: "star") { move(index, to: 0) }
                                         Button("Move left", systemImage: "arrow.left") { move(index, to: index - 1) }
@@ -190,14 +195,24 @@ struct PostPhotosEditor: View {
 
     private func add(_ items: [PhotosPickerItem]) async {
         problem = nil
-        for item in items.prefix(room) {
-            do {
-                let photo = try await PhotoPrep.load(item)
-                guard let preview = UIImage(data: photo.data) else { continue }
-                entries.append(.upload(id: UUID(), photo: photo, preview: preview))
-            } catch {
-                problem = error.localizedDescription
-            }
+        guard let prepared = await PhotoEditor.prepare(Array(items.prefix(room))) else { return }
+        for photo in prepared.photos.prefix(room) {
+            guard let preview = UIImage(data: photo.data) else { continue }
+            entries.append(.upload(id: UUID(), photo: photo, preview: preview))
+        }
+        problem = prepared.problem
+    }
+
+    // A new photo can be cropped again before the post is shared.
+    private func edit(_ id: String, _ preview: UIImage) async {
+        problem = nil
+        do {
+            guard let photo = try await PhotoEditor.prepare(preview, done: "Save photo"),
+                  let image = UIImage(data: photo.data),
+                  let index = entries.firstIndex(where: { $0.id == id }) else { return }
+            entries[index] = .upload(id: UUID(), photo: photo, preview: image)
+        } catch {
+            problem = error.localizedDescription
         }
     }
 }

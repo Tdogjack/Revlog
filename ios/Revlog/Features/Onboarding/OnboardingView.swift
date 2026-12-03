@@ -675,7 +675,7 @@ private struct PhotoStep: View {
     private func load(_ item: PhotosPickerItem) async {
         error = nil
         do {
-            let photo = try await PhotoPrep.load(item)
+            guard let photo = try await PhotoEditor.prepare(item, done: "Use photo") else { return }
             picked = photo
             preview = UIImage(data: photo.data).map(Image.init(uiImage:))
         } catch {

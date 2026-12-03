@@ -283,7 +283,7 @@ struct CarFormView: View {
     private func loadPhoto(_ item: PhotosPickerItem) async {
         photoError = nil
         do {
-            let photo = try await PhotoPrep.load(item)
+            guard let photo = try await PhotoEditor.prepare(item) else { return }
             model.photo = photo
             photoPreview = UIImage(data: photo.data).map(Image.init(uiImage:))
         } catch {

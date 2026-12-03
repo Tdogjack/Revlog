@@ -169,7 +169,8 @@ struct AccountView: View {
         savingAvatar = true
         defer { savingAvatar = false }
         do {
-            try await session.setAvatar(try await PhotoPrep.load(item))
+            guard let photo = try await PhotoEditor.prepare(item, done: "Use picture", aspect: 1) else { return }
+            try await session.setAvatar(photo)
         } catch {
             avatarError = error.localizedDescription
         }

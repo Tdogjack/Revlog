@@ -1,4 +1,3 @@
-import PhotosUI
 import SwiftUI
 import UIKit
 
@@ -15,11 +14,6 @@ enum PhotoPrep {
 
     nonisolated struct Unreadable: LocalizedError {
         var errorDescription: String? { "That photo couldn't be read. Try another one." }
-    }
-
-    static func load(_ item: PhotosPickerItem) async throws -> UploadPhoto {
-        guard let data = try await item.loadTransferable(type: Data.self) else { throw Unreadable() }
-        return try await prepare(data)
     }
 
     @concurrent
