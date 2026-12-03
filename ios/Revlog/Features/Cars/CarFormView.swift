@@ -122,9 +122,7 @@ struct CarFormView: View {
     private var carSection: some View {
         Section {
             LabeledContent("Year") {
-                TextField("Year", text: $model.year, prompt: Text("2014"))
-                    .keyboardType(.numberPad)
-                    .multilineTextAlignment(.trailing)
+                TrailingNumberField("Year", text: $model.year, prompt: "2014")
             }
             if let makes = model.makes, model.makeListed {
                 Picker("Make", selection: Binding(get: { model.make }, set: { model.pickMake($0) })) {
@@ -170,9 +168,7 @@ struct CarFormView: View {
                     .multilineTextAlignment(.trailing)
             }
             LabeledContent("Mileage") {
-                TextField("Current mileage", text: $model.currentMileage, prompt: Text("Odometer"))
-                    .keyboardType(.numberPad)
-                    .multilineTextAlignment(.trailing)
+                TrailingNumberField("Current mileage", text: $model.currentMileage, prompt: "Odometer")
             }
         }
     }
@@ -186,9 +182,7 @@ struct CarFormView: View {
                 }
             }
             LabeledContent("Build year") {
-                TextField("Build year", text: $model.builtYear, prompt: Text("Year"))
-                    .keyboardType(.numberPad)
-                    .multilineTextAlignment(.trailing)
+                TrailingNumberField("Build year", text: $model.builtYear, prompt: "Year")
             }
         } footer: {
             Text("The build date is on the door jamb sticker, like MFD 06/19.")

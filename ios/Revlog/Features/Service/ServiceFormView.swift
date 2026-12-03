@@ -165,14 +165,10 @@ struct ServiceFormView: View {
         Section {
             DatePicker("Date", selection: $model.servicedOn, in: ...Date.now, displayedComponents: .date)
             LabeledContent("Mileage") {
-                TextField("Mileage", text: $model.mileage, prompt: Text(model.currentMileage.formatted()))
-                    .keyboardType(.numberPad)
-                    .multilineTextAlignment(.trailing)
+                TrailingNumberField("Mileage", text: $model.mileage, prompt: model.currentMileage.formatted())
             }
             LabeledContent("Cost") {
-                TextField("Cost", text: $model.cost, prompt: Text("Parts total"))
-                    .keyboardType(.decimalPad)
-                    .multilineTextAlignment(.trailing)
+                TrailingNumberField("Cost", text: $model.cost, prompt: "Parts total", keyboard: .decimalPad)
             }
             LabeledContent("Shop") {
                 TextField("Shop", text: $model.shop, prompt: Text("Did it myself"))

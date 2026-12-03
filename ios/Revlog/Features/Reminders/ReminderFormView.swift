@@ -84,17 +84,13 @@ struct ReminderFormView: View {
         Section {
             LabeledContent("Every") {
                 HStack(spacing: 4) {
-                    TextField("Miles", text: $model.intervalMiles, prompt: Text("5,000"))
-                        .keyboardType(.numberPad)
-                        .multilineTextAlignment(.trailing)
+                    TrailingNumberField("Miles", text: $model.intervalMiles, prompt: "5,000")
                     Text("mi").foregroundStyle(.secondary)
                 }
             }
             LabeledContent("Or every") {
                 HStack(spacing: 4) {
-                    TextField("Months", text: $model.intervalMonths, prompt: Text("6"))
-                        .keyboardType(.numberPad)
-                        .multilineTextAlignment(.trailing)
+                    TrailingNumberField("Months", text: $model.intervalMonths, prompt: "6")
                     Text("months").foregroundStyle(.secondary)
                 }
             }
@@ -124,9 +120,7 @@ struct ReminderFormView: View {
                 if model.addLastDone {
                     DatePicker("Last done", selection: $model.lastDoneOn, in: ...Date.now, displayedComponents: .date)
                     LabeledContent("Mileage then") {
-                        TextField("Mileage then", text: $model.lastDoneMileage, prompt: Text("Optional"))
-                            .keyboardType(.numberPad)
-                            .multilineTextAlignment(.trailing)
+                        TrailingNumberField("Mileage then", text: $model.lastDoneMileage, prompt: "Optional")
                     }
                 }
             } footer: {
