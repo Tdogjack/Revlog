@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, useTransition } from "react";
+import { createPortal } from "react-dom";
 import {
   ChevronDown,
   ChevronLeft,
@@ -239,51 +240,83 @@ export function PhotoViewer({
     return () => window.removeEventListener("keydown", onKey);
   }, [index, photos.length, onClose, onIndex]);
 
-  return (
+  // Lock the page behind the viewer so it can't scroll, keeping the width the
+  // scrollbar took so nothing shifts sideways.
+  useEffect(() => {
+    const { body, documentElement } = document;
+    const gap = window.innerWidth - documentElement.clientWidth;
+    const prev = {
+      overflow: body.style.overflow,
+      paddingRight: body.style.paddingRight,
+    };
+    body.style.overflow = "hidden";
+    if (gap > 0) body.style.paddingRight = `${gap}px`;
+    return () => {
+      body.style.overflow = prev.overflow;
+      body.style.paddingRight = prev.paddingRight;
+    };
+  }, []);
+
+  // Rendered on the body: a parent that scales on hover would otherwise become
+  // the overlay's frame, so it would scroll with the page and jitter.
+  return createPortal(
     <div
       role="dialog"
       aria-modal="true"
       aria-label="Photo"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-4"
+      className="fixed inset-0 z-50 flex flex-col overscroll-contain bg-black/95 pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]"
       onClick={onClose}
     >
-      <div className="relative w-full max-w-4xl" onClick={(e) => e.stopPropagation()}>
-        <Carousel
-          photos={photos}
-          index={index}
-          onIndex={onIndex}
-          fit="contain"
-          className="h-[80vh] rounded-lg"
-        />
-        <div className="mt-3 flex items-center justify-end gap-4 text-sm text-chalk">
-          {onEdit && (
-            <button
-              type="button"
-              onClick={() => onEdit(photo)}
-              className="flex min-h-9 items-center gap-1 text-steel hover:text-chalk"
-            >
-              <Crop className="h-4 w-4" aria-hidden />
-              Crop or rotate
-            </button>
-          )}
-          {onDelete && (
-            <button
-              type="button"
-              onClick={() => {
-                if (confirm("Delete this photo?")) onDelete(photo.id);
-              }}
-              className="flex items-center gap-1 text-steel hover:text-overdue"
-            >
-              <Trash2 className="h-4 w-4" aria-hidden />
-              Delete
-            </button>
-          )}
-          <button type="button" onClick={onClose} aria-label="Close">
-            <X className="h-5 w-5" aria-hidden />
+      <div className="flex shrink-0 items-center justify-end gap-2 px-2 py-2 text-sm text-chalk">
+        {onEdit && (
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              onEdit(photo);
+            }}
+            className="flex min-h-11 items-center gap-1 px-2 text-steel hover:text-chalk"
+          >
+            <Crop className="h-4 w-4" aria-hidden />
+            Crop or rotate
           </button>
+        )}
+        {onDelete && (
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              if (confirm("Delete this photo?")) onDelete(photo.id);
+            }}
+            className="flex min-h-11 items-center gap-1 px-2 text-steel hover:text-overdue"
+          >
+            <Trash2 className="h-4 w-4" aria-hidden />
+            Delete
+          </button>
+        )}
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label="Close"
+          autoFocus
+          className="flex h-11 w-11 items-center justify-center rounded-full text-chalk hover:bg-white/10"
+        >
+          <X className="h-6 w-6" aria-hidden />
+        </button>
+      </div>
+      <div className="flex min-h-0 flex-1 items-center justify-center px-2 pb-4 sm:px-6">
+        <div className="h-full w-full max-w-5xl touch-pan-y" onClick={(e) => e.stopPropagation()}>
+          <Carousel
+            photos={photos}
+            index={index}
+            onIndex={onIndex}
+            fit="contain"
+            className="h-full rounded-lg"
+          />
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
 
